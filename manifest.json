@@ -1,0 +1,139 @@
+{
+  "schemaVersion": "1.0.0",
+  "projectName": "Miami Night Out",
+  "defaultSceneId": "CLUB",
+  "sceneOrder": ["CLUB", "BEACH", "ROOFTOP", "VIKING"],
+  "defaults": {
+    "bpm": 124,
+    "floorYFrac": 0.80,
+    "critterBars": 4,
+    "looseness": 0.0,
+    "cdjTimeoutMs": 2500
+  },
+  "scenes": {
+    "CLUB": {
+      "id": "CLUB",
+      "label": "CLUB",
+      "mode": "procedural",
+      "imageRef": null,
+      "floorYFrac": 0.80,
+      "horizonYFrac": 0.42,
+      "palette": {
+        "bg": [5, 6, 10],
+        "primary": [0, 240, 255],
+        "accent": [255, 195, 35],
+        "white": [245, 248, 255],
+        "ink": [20, 24, 34],
+        "dancerStyle": "neon"
+      },
+      "zones": {
+        "stageBounds": { "xMinFrac": 0.06, "xMaxFrac": 0.94 },
+        "djBooth": { "xFrac": 0.50, "yFrac": 0.37, "scale": 1.0 },
+        "skyFocus": { "xFrac": 0.50, "yFrac": 0.19 },
+        "critterBand": { "yMinFrac": 0.10, "yMaxFrac": 0.30 }
+      },
+      "critters": ["NONE"],
+      "cameoSlots": [
+        { "id": "cameo-left", "xFrac": 0.11, "yFrac": 0.80, "scale": 0.72, "label": "VIP L" },
+        { "id": "cameo-right", "xFrac": 0.89, "yFrac": 0.80, "scale": 0.72, "label": "VIP R" }
+      ]
+    },
+    "BEACH": {
+      "id": "BEACH",
+      "label": "BEACH",
+      "mode": "procedural",
+      "imageRef": null,
+      "floorYFrac": 0.80,
+      "horizonYFrac": 0.56,
+      "palette": {
+        "bg": [175, 224, 245],
+        "primary": [36, 148, 178],
+        "accent": [255, 200, 40],
+        "white": [245, 248, 255],
+        "ink": [20, 24, 34],
+        "sand": [236, 206, 142],
+        "dancerStyle": "ink"
+      },
+      "zones": {
+        "stageBounds": { "xMinFrac": 0.05, "xMaxFrac": 0.95 },
+        "djBooth": { "xFrac": 0.50, "yFrac": 0.52, "scale": 0.78 },
+        "skyFocus": { "xFrac": 0.80, "yFrac": 0.17 },
+        "critterBand": { "yMinFrac": 0.10, "yMaxFrac": 0.30 }
+      },
+      "critters": ["BIRD", "FISH", "CRAB", "NONE"],
+      "cameoSlots": [
+        { "id": "cameo-left", "xFrac": 0.11, "yFrac": 0.80, "scale": 0.72, "label": "SURFER" },
+        { "id": "cameo-right", "xFrac": 0.89, "yFrac": 0.80, "scale": 0.72, "label": "LIFEGUARD" }
+      ]
+    },
+    "ROOFTOP": {
+      "id": "ROOFTOP",
+      "label": "ROOFTOP",
+      "mode": "procedural",
+      "imageRef": null,
+      "floorYFrac": 0.80,
+      "horizonYFrac": 0.44,
+      "palette": {
+        "bg": [7, 10, 18],
+        "primary": [0, 240, 255],
+        "accent": [255, 195, 35],
+        "white": [245, 248, 255],
+        "ink": [20, 24, 34],
+        "building": [14, 22, 38],
+        "dancerStyle": "neon"
+      },
+      "zones": {
+        "stageBounds": { "xMinFrac": 0.06, "xMaxFrac": 0.94 },
+        "djBooth": { "xFrac": 0.50, "yFrac": 0.76, "scale": 0.85 },
+        "skyFocus": { "xFrac": 0.84, "yFrac": 0.17 },
+        "critterBand": { "yMinFrac": 0.12, "yMaxFrac": 0.30 }
+      },
+      "critters": ["DRONE", "OWL", "NONE"],
+      "cameoSlots": [
+        { "id": "cameo-left", "xFrac": 0.11, "yFrac": 0.80, "scale": 0.72, "label": "ROOF L" },
+        { "id": "cameo-right", "xFrac": 0.89, "yFrac": 0.80, "scale": 0.72, "label": "ROOF R" }
+      ]
+    },
+    "VIKING": {
+      "id": "VIKING",
+      "label": "VIKING",
+      "mode": "procedural",
+      "imageRef": null,
+      "floorYFrac": 0.80,
+      "horizonYFrac": 0.45,
+      "palette": {
+        "bg": [8, 13, 22],
+        "primary": [0, 240, 255],
+        "accent": [255, 195, 35],
+        "white": [245, 248, 255],
+        "ink": [20, 24, 34],
+        "aurora": [65, 245, 175],
+        "water": [16, 48, 72],
+        "wood": [96, 62, 38],
+        "dancerStyle": "neon"
+      },
+      "zones": {
+        "stageBounds": { "xMinFrac": 0.06, "xMaxFrac": 0.94 },
+        "djBooth": { "xFrac": 0.50, "yFrac": 0.41, "scale": 0.92 },
+        "skyFocus": { "xFrac": 0.72, "yFrac": 0.16 },
+        "critterBand": { "yMinFrac": 0.12, "yMaxFrac": 0.28 }
+      },
+      "critters": ["RAVEN", "NONE", "FOX", "NONE", "SALMON", "NONE"],
+      "cameoSlots": [
+        { "id": "cameo-left", "xFrac": 0.11, "yFrac": 0.80, "scale": 0.72, "label": "SKALD L" },
+        { "id": "cameo-right", "xFrac": 0.89, "yFrac": 0.80, "scale": 0.72, "label": "SKALD R" }
+      ]
+    }
+  },
+  "trackCueMaps": {
+    "example-track-id": {
+      "title": "Miami Opener (Template)",
+      "onEnd": "hold",
+      "cues": [
+        { "bar": 0, "beat": 0, "sceneId": "CLUB", "mode": "UNISON_HOUSE", "looseness": 0.15 },
+        { "bar": 8, "beat": 0, "sceneId": "BEACH", "mode": "PATTERN", "looseness": 0.35 },
+        { "bar": 16, "beat": 0, "sceneId": "ROOFTOP", "mode": "FREE", "looseness": 0.55 }
+      ]
+    }
+  }
+}
