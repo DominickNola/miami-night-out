@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "projectName": "Miami Night Out",
   "defaultSceneId": "CLUB",
-  "sceneOrder": ["CLUB", "BEACH", "ROOFTOP", "VIKING"],
+  "sceneOrder": ["CLUB", "BEACH", "ROOFTOP", "VIKING", "TOKYO", "SALSA", "TERRACE"],
   "defaults": {
     "bpm": 124,
     "floorYFrac": 0.80,
@@ -122,6 +122,92 @@
       "cameoSlots": [
         { "id": "cameo-left", "xFrac": 0.11, "yFrac": 0.80, "scale": 0.72, "label": "SKALD L" },
         { "id": "cameo-right", "xFrac": 0.89, "yFrac": 0.80, "scale": 0.72, "label": "SKALD R" }
+      ]
+    },
+    "TOKYO": {
+      "id": "TOKYO",
+      "label": "TOKYO",
+      "mode": "procedural",
+      "imageRef": null,
+      "floorYFrac": 0.80,
+      "horizonYFrac": 0.44,
+      "palette": {
+        "bg": [6, 8, 18],
+        "primary": [0, 240, 255],
+        "accent": [255, 195, 35],
+        "white": [245, 248, 255],
+        "ink": [20, 24, 34],
+        "neonPink": [255, 55, 165],
+        "building": [14, 18, 34],
+        "dancerStyle": "neon"
+      },
+      "zones": {
+        "stageBounds": { "xMinFrac": 0.06, "xMaxFrac": 0.94 },
+        "djBooth": { "xFrac": 0.50, "yFrac": 0.41, "scale": 0.92 },
+        "skyFocus": { "xFrac": 0.50, "yFrac": 0.16 },
+        "critterBand": { "yMinFrac": 0.12, "yMaxFrac": 0.28 }
+      },
+      "critters": ["ROBOT_CAT", "NONE", "MOUSE", "NONE", "BATS", "NONE"],
+      "cameoSlots": [
+        { "id": "cameo-left", "xFrac": 0.11, "yFrac": 0.80, "scale": 0.72, "label": "CYBER L" },
+        { "id": "cameo-right", "xFrac": 0.89, "yFrac": 0.80, "scale": 0.72, "label": "CYBER R" }
+      ]
+    },
+    "SALSA": {
+      "id": "SALSA",
+      "label": "SALSA",
+      "mode": "procedural",
+      "imageRef": null,
+      "floorYFrac": 0.80,
+      "horizonYFrac": 0.48,
+      "palette": {
+        "bg": [234, 228, 218],
+        "primary": [196, 36, 48],
+        "accent": [255, 195, 35],
+        "white": [250, 248, 242],
+        "ink": [24, 26, 36],
+        "wood": [198, 146, 86],
+        "teal": [36, 148, 178],
+        "dancerStyle": "ink"
+      },
+      "zones": {
+        "stageBounds": { "xMinFrac": 0.05, "xMaxFrac": 0.95 },
+        "djBooth": { "xFrac": 0.50, "yFrac": 0.43, "scale": 0.90 },
+        "skyFocus": { "xFrac": 0.50, "yFrac": 0.24 },
+        "critterBand": { "yMinFrac": 0.12, "yMaxFrac": 0.30 }
+      },
+      "critters": ["TROPICAL_BIRD", "NONE", "STUDIO_PUP", "NONE"],
+      "cameoSlots": [
+        { "id": "mom-dad", "role": "PARENTS", "xFrac": 0.18, "yFrac": 0.75, "scale": 0.72, "label": "MOM & DAD" },
+        { "id": "bobby", "role": "BOBBY", "xFrac": 0.83, "yFrac": 0.75, "scale": 0.80, "label": "BOBBY" }
+      ]
+    },
+    "TERRACE": {
+      "id": "TERRACE",
+      "label": "TERRACE",
+      "mode": "procedural",
+      "imageRef": null,
+      "floorYFrac": 0.80,
+      "horizonYFrac": 0.44,
+      "palette": {
+        "bg": [18, 22, 30],
+        "primary": [0, 240, 255],
+        "accent": [255, 195, 35],
+        "white": [248, 246, 238],
+        "ink": [14, 18, 26],
+        "foliage": [84, 148, 48],
+        "dancerStyle": "neon"
+      },
+      "zones": {
+        "stageBounds": { "xMinFrac": 0.05, "xMaxFrac": 0.95 },
+        "djBooth": { "xFrac": 0.50, "yFrac": 0.44, "scale": 0.88 },
+        "skyFocus": { "xFrac": 0.50, "yFrac": 0.22 },
+        "critterBand": { "yMinFrac": 0.12, "yMaxFrac": 0.28 }
+      },
+      "critters": ["NONE"],
+      "cameoSlots": [
+        { "id": "terrace-left", "xFrac": 0.11, "yFrac": 0.80, "scale": 0.72, "label": "TERRACE L" },
+        { "id": "terrace-right", "xFrac": 0.89, "yFrac": 0.80, "scale": 0.72, "label": "TERRACE R" }
       ]
     }
   },
