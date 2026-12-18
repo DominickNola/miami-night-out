@@ -5027,6 +5027,7 @@
   }
 
   function drawClubSpaceLights(scene, clockSnap, dancerFloorY, stageScale, dancers, lightsMode, chaosState, fxState) {
+    if (!lightsMode || lightsMode === 'OFF') return;
     const sfx = fxState && fxState.synthFx;
     const barIn16 = clockSnap.totalBars % 16;
     const rawKick = Math.pow(1.0 - clockSnap.beatPhase, 3.0);
@@ -5069,16 +5070,21 @@
     const targets = (Array.isArray(dancers) && dancers.length >= 3)
       ? dancers.map(d => d.xFrac)
       : [0.24, 0.50, 0.76];
+    const dPres = (fxState && typeof fxState.dancerPresence === 'number') ? fxState.dancerPresence : 1.0;
+    const isSlowPan = solid || chaos.isFeels || energy < 0.85 || (clockSnap.bpm && clockSnap.bpm <= 116);
+    const followWeight = (isSlowPan ? 0.18 : 0.38) * dPres;
     const fixtureXs = [width * 0.22, width * 0.50, width * 0.78];
+    const wideHomes = [0.22, 0.50, 0.78];
 
     for (let i = 0; i < 3; i++) {
       const fx = fixtureXs[i];
-      const sfxSpeed = sfx ? (0.35 + sfx.acidCut * 0.55 + (sfx.isRoll ? 0.9 : 0)) : 0;
-      const sweep = solid
-        ? Math.sin(totalBeats * 0.14 + i * 2.1) * 32 * stageScale
-        : Math.sin(totalBeats * (0.45 + energy * 0.25 + sfxSpeed) + i * 2.1) * (24 + energy * 18) * stageScale;
-      const tx = width * (targets[i] || (0.24 + i * 0.26)) + sweep * 0.65;
-      const spread = (54 + energy * 24 + k * 18 + (sfx ? sfx.acidAccent * 28 : 0)) * stageScale;
+      const sfxSpeed = sfx ? (0.25 + sfx.acidCut * 0.45 + (sfx.isRoll ? 0.75 : 0)) : 0;
+      const panBeatPhase = totalBeats * (isSlowPan ? (0.5 * Math.PI * 0.5) : (0.55 + energy * 0.22 + sfxSpeed)) + i * 2.09;
+      const panAmp = (isSlowPan ? (95 + (1 - Math.min(1, dPres)) * 45) : (56 + energy * 32)) * stageScale;
+      const sweep = Math.sin(panBeatPhase) * panAmp;
+      const anchorFrac = lerp(wideHomes[i], targets[i] || wideHomes[i], followWeight);
+      const tx = width * anchorFrac + sweep;
+      const spread = (62 + energy * 24 + k * 18 + (sfx ? sfx.acidAccent * 28 : 0)) * stageScale;
 
       let col;
       if (solid && !sfx) {

@@ -21,6 +21,7 @@ const stageState = {
   cryoBlastMs: 0,
   jncoMode: 'AUTO',
   showCameos: false,
+  dancersVisible: true,
   cueLabOpen: false,
   cueLabPlaying: false,
   trackId: null,
@@ -43,6 +44,7 @@ let feelsOriginDanceBeats = 0;
 let salsaOriginDanceBeats = 0;
 let cameoPresence = 0.0;
 let cameoLastMs = 0;
+let dancerPresence = 1.0;
 
 function syncUI() {
   if (!hud || !manifestStore || !clock || !choreo) return;
@@ -178,11 +180,20 @@ function setup() {
     },
     onRandomDance: () => {
       const snap = clock.tick(millis());
-      StageDancers.triggerRandomDance(choreo, dancers, snap.totalBars);
+      const tid = manifestStore.store.activeTrackId || stageState.trackId;
+      const entry = tid && manifestStore.store.config.trackCueMaps ? manifestStore.store.config.trackCueMaps[tid] : null;
+      const rep = (cueLab && cueLab.state.isOpen && cueLab.decks && cueLab.decks[cueLab.state.onAirDeck])
+        ? cueLab.decks[cueLab.state.onAirDeck].dances
+        : (entry && entry.dances);
+      StageDancers.triggerRandomDance(choreo, dancers, snap.totalBars, rep);
       syncUI();
     },
     onToggleCameos: () => {
       stageState.showCameos = !stageState.showCameos;
+      syncUI();
+    },
+    onToggleDancers: () => {
+      stageState.dancersVisible = !stageState.dancersVisible;
       syncUI();
     },
     onCycleLooseness: () => {
@@ -334,9 +345,9 @@ function setup() {
           manifestStore.store.activeTrackId = tids[0];
         }
       },
-      onPreviewCue: (cue) => {
+      onPreviewCue: (cue, deck) => {
         const snap = clock.tick(millis());
-        applyCueLabCue(cue, snap.totalBars);
+        applyCueLabCue(cue, snap.totalBars, deck && deck.dances);
       }
     });
   }
@@ -356,7 +367,9 @@ function setup() {
 }
 
 function windowResized() {
-  resizeCanvas(windowWidth, windowHeight);
+  const targetH = (cueLab && cueLab.getStageHeightPx) ? cueLab.getStageHeightPx() : windowHeight;
+  resizeCanvas(windowWidth, targetH);
+  pixelDensity(Math.min(window.devicePixelRatio || 1, 2));
 }
 
 function isPointerInOverlay(xPx, yPx) {
@@ -376,16 +389,18 @@ function mousePressed() {
   handleCanvasTap(mouseX);
 }
 
-function applyCueLabCue(cue, totalBars) {
+function applyCueLabCue(cue, totalBars, trackDances) {
   if (!cue) return;
   const preset = StageDancers.applyIntensityPreset(
     choreo,
     dancers,
     cue.intensity || 10,
-    { kickOff: Boolean(cue.kickOff), clapOff: Boolean(cue.clapOff), phraseType: cue.phrase },
+    { kickOff: Boolean(cue.kickOff), clapOff: Boolean(cue.clapOff), phraseType: cue.phrase, dances: cue.dances || trackDances },
     totalBars || 0
   );
-  stageState.looseness = preset.looseness;
+  stageState.looseness = typeof cue.looseness === 'number'
+    ? manifestStore.clamp01(cue.looseness, preset.looseness)
+    : preset.looseness;
   if (preset.mode === 'FEELS') feelsOriginDanceBeats = danceBeats;
   else if (preset.mode === 'CHAOS') {
     chaosOriginDanceBeats = danceBeats;
@@ -405,6 +420,11 @@ function applyCueLabCue(cue, totalBars) {
     stageState.cryoBlastMs = millis();
   }
   stageState.showCameos = typeof cue.cameos === 'boolean' ? cue.cameos : preset.showCameos;
+  stageState.dancersVisible = typeof cue.dancers === 'boolean' ? cue.dancers : true;
+  stageState.jncoMode = cue.jncoMode || 'AUTO';
+  const nextBreakStep = (typeof cue.breakStep === 'number' && BREAK_SCALES[cue.breakStep] !== undefined) ? cue.breakStep : 0;
+  stageState.breakStep = nextBreakStep;
+  stageState.breakScale = BREAK_SCALES[nextBreakStep];
   syncUI();
 }
 
@@ -430,7 +450,8 @@ function evaluateActiveTrackCues(clockSnap) {
   stageState.lastCueKey = cueKey;
 
   if (typeof cue.intensity === 'number') {
-    applyCueLabCue(cue, clockSnap.totalBars);
+    const entry = manifestStore.store.config.trackCueMaps ? manifestStore.store.config.trackCueMaps[activeTrackId] : null;
+    applyCueLabCue(cue, clockSnap.totalBars, entry && entry.dances);
     return;
   }
   if (typeof cue.sceneId === 'string' && manifestStore.store.config.scenes[cue.sceneId]) {
@@ -446,6 +467,11 @@ function evaluateActiveTrackCues(clockSnap) {
 }
 
 function draw() {
+  const targetStageH = (cueLab && cueLab.getStageHeightPx) ? cueLab.getStageHeightPx() : windowHeight;
+  if (Math.abs(height - targetStageH) >= 1 || Math.abs(width - windowWidth) >= 1) {
+    resizeCanvas(windowWidth, targetStageH);
+    pixelDensity(Math.min(window.devicePixelRatio || 1, 2));
+  }
   const nowMs = millis();
   const cueFrame = cueLab ? cueLab.tickPlayback() : null;
   const wasCuePlaying = stageState.cueLabPlaying;
@@ -465,7 +491,7 @@ function draw() {
       barChanged
     });
     if (cueFrame.triggeredCue) {
-      applyCueLabCue(cueFrame.triggeredCue, snap.totalBars);
+      applyCueLabCue(cueFrame.triggeredCue, snap.totalBars, cueFrame.trackDances);
     }
   } else {
     lastCueLabBar = -1;
@@ -583,6 +609,7 @@ function draw() {
     smokeMode: stageState.smokeMode,
     cryoMode: stageState.cryoMode,
     cryoBlastMs: stageState.cryoBlastMs,
+    dancerPresence,
     synthFx
   };
 
@@ -620,7 +647,15 @@ function draw() {
     cameoPresence = Math.max(cameoTarget, cameoPresence - cameoRate);
   }
 
-  if (stageState.showCameos || cameoPresence > 0.001) {
+  const dancerTarget = stageState.dancersVisible ? 1.0 : 0.0;
+  const dancerRate = cameoDtSec / 1.05;
+  if (dancerPresence < dancerTarget) {
+    dancerPresence = Math.min(dancerTarget, dancerPresence + dancerRate);
+  } else if (dancerPresence > dancerTarget) {
+    dancerPresence = Math.max(dancerTarget, dancerPresence - dancerRate);
+  }
+
+  if (dancerPresence > 0.001 && (stageState.showCameos || cameoPresence > 0.001)) {
     StageDancers.renderCameoSlots(
       scene,
       danceBeats,
@@ -639,32 +674,35 @@ function draw() {
         feelsLevel: choreo.feelsLevel,
         masterTotalBeats: snap.totalBeats,
         floorDrop: scene.id === 'SALSA' ? 0 : floorDrop,
-        cameoPresence
+        cameoPresence: cameoPresence * dancerPresence
       }
     );
   }
 
   const showJnco = stageState.jncoMode === 'ON' || (stageState.jncoMode === 'AUTO' && scene.id === 'TOKYO');
-  const renderOrder = dancers.slice().sort((a, b) => (a.swapRole || 0) - (b.swapRole || 0));
-  for (const d of renderOrder) {
-    const activeMove = choreo.feelsMode
-      ? 'FEELS'
-      : (choreo.chaosMode
-          ? (chaosBar < 8 ? 'FIST' : 'JUMP')
-          : (choreo.mjMode ? 'MJ' : (choreo.salsaLineMode ? 'SALSA-SHUFFLE' : StageDancers.MOVES[d.moveIdx])));
-    StageDancers.drawStickDancer(
-      d,
-      activeMove,
-      danceBeats,
-      danceBeatPhase,
-      danceBeatInBar,
-      dancerFloorY,
-      stageScale,
-      snap.totalBars,
-      scene,
-      Math.min(1.0, stageState.looseness + (synthFx ? (synthFx.acidAccent * 0.16 + synthFx.drumKick * 0.10 + synthFx.clipVu * 0.12) : 0)),
-      { masterTotalBeats: snap.totalBeats, mjBeats, salsaBeats, isSalsaLine: choreo.salsaLineMode, chaosBar, chaosLevel: choreo.chaosLevel || 1, chaosBeats, feelsBar, feelsBeats, feelsLevel: choreo.feelsLevel, showJnco }
-    );
+  if (dancerPresence > 0.001) {
+    const exitProgress = 1.0 - dancerPresence;
+    const renderOrder = dancers.slice().sort((a, b) => (a.swapRole || 0) - (b.swapRole || 0));
+    for (const d of renderOrder) {
+      const activeMove = choreo.feelsMode
+        ? 'FEELS'
+        : (choreo.chaosMode
+            ? (chaosBar < 8 ? 'FIST' : 'JUMP')
+            : (choreo.mjMode ? 'MJ' : (choreo.salsaLineMode ? 'SALSA-SHUFFLE' : StageDancers.MOVES[d.moveIdx])));
+      StageDancers.drawStickDancer(
+        d,
+        activeMove,
+        danceBeats,
+        danceBeatPhase,
+        danceBeatInBar,
+        dancerFloorY,
+        stageScale,
+        snap.totalBars,
+        scene,
+        Math.min(1.0, stageState.looseness + (synthFx ? (synthFx.acidAccent * 0.16 + synthFx.drumKick * 0.10 + synthFx.clipVu * 0.12) : 0)),
+        { masterTotalBeats: snap.totalBeats, mjBeats, salsaBeats, isSalsaLine: choreo.salsaLineMode, chaosBar, chaosLevel: choreo.chaosLevel || 1, chaosBeats, feelsBar, feelsBeats, feelsLevel: choreo.feelsLevel, showJnco, exitProgress }
+      );
+    }
   }
 
   if (StageRenderer.renderClubSpaceForegroundLasers) {

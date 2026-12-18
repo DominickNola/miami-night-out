@@ -7,6 +7,18 @@
   const SALSA_INDEX = MOVES.indexOf('SALSA-SHUFFLE');
   const CLAP_MOVES = new Set(['R-CLAP', 'L-CLAP']);
   const KICK_HEAVY_MOVES = new Set(['JUMP', 'FIST', '2-STEP', 'HOUSE', 'SALSA-SHUFFLE']);
+  const DEFAULT_DANCE_REPERTOIRE = ['UNISON', 'PATTERN', 'RANDOM', 'MJ', 'SALSA', 'CHAOS', 'FEELS'];
+
+  function normalizeDanceRepertoire(raw) {
+    if (!Array.isArray(raw)) return DEFAULT_DANCE_REPERTOIRE.slice();
+    const out = [];
+    for (const item of raw) {
+      if (typeof item !== 'string') continue;
+      const k = item.toUpperCase();
+      if (DEFAULT_DANCE_REPERTOIRE.includes(k) && !out.includes(k)) out.push(k);
+    }
+    return out.length > 0 ? out : DEFAULT_DANCE_REPERTOIRE.slice();
+  }
 
   function isMoveAllowed(moveName, noClap, noKick) {
     if (noClap && CLAP_MOVES.has(moveName)) return false;
@@ -489,31 +501,36 @@
   }
 
   // Deterministic fallback / manual showcase tour across moves and light flashes
-  function triggerRandomDance(choreo, dancers, totalBars) {
+  function triggerRandomDance(choreo, dancers, totalBars, allowedDances) {
     clearSpecialModes(choreo);
     choreo.isLocked = false;
     choreo.flashPulse = 1.0;
 
+    const rep = normalizeDanceRepertoire(allowedDances || choreo.allowedDances);
+    const allowSalsa = rep.includes('SALSA');
+    const allowUnison = rep.includes('UNISON');
     const cursor = choreo.randomCursor++;
-    const nonSwapMoves = MOVES.filter(m => m !== 'SWAP' && isMoveAllowed(m, choreo.noClap, choreo.noKick));
-    if (cursor % 4 === 3) {
+    const nonSwapMoves = MOVES.filter(m => m !== 'SWAP' && (allowSalsa || m !== 'SALSA-SHUFFLE') && isMoveAllowed(m, choreo.noClap, choreo.noKick));
+    const safeMoves = nonSwapMoves.length > 0 ? nonSwapMoves : ['SHIMMY'];
+    if (cursor % 4 === 3 && dancers.length >= 2) {
       startSwapWithPartner(dancers, dancers[cursor % dancers.length], totalBars);
       return 'SWAP';
     }
 
-    const baseMoveIdx = MOVES.indexOf(nonSwapMoves[(cursor * 3) % nonSwapMoves.length]);
+    const baseMoveIdx = MOVES.indexOf(safeMoves[(cursor * 3) % safeMoves.length]);
     for (let i = 0; i < dancers.length; i++) {
-      const offsetMove = nonSwapMoves[(cursor + i * 2) % nonSwapMoves.length];
+      const offsetMove = safeMoves[(cursor + i * 2) % safeMoves.length];
       dancers[i].swapEndBar = 0;
-      const targetIdx = (cursor % 2 === 0) ? baseMoveIdx : MOVES.indexOf(offsetMove);
-      if (targetIdx === SALSA_INDEX) {
+      const useUnison = allowUnison && (cursor % 2 === 0);
+      const targetIdx = useUnison ? baseMoveIdx : MOVES.indexOf(offsetMove);
+      if (targetIdx === SALSA_INDEX && allowSalsa) {
         beginSalsaShuffle(dancers[i], totalBars);
       } else {
-        dancers[i].moveIdx = targetIdx;
+        dancers[i].moveIdx = targetIdx >= 0 ? targetIdx : HOUSE_INDEX;
         clearSalsaShuffleState(dancers[i]);
       }
     }
-    return MOVES[baseMoveIdx];
+    return MOVES[baseMoveIdx >= 0 ? baseMoveIdx : HOUSE_INDEX];
   }
 
   function applyCueMode(choreo, dancers, mode) {
@@ -944,8 +961,8 @@
     const showFace = spinScaleX > -0.22;
     const profileFacing = Math.abs(spinScaleX) < 0.48 ? (spinSin >= 0 ? 1 : -1) : 0;
 
-    // Dad's exact parallel "11" Spanish open/close shuffle (wide 55 side steps) + Cuban hip groove
-    const foot = computeAlternateOpenCloseStep(beatInBar, beatPhase, 12, 55, s);
+    // Dad's exact parallel "11" Spanish open/close shuffle (wide 65 side steps) + Cuban hip groove
+    const foot = computeAlternateOpenCloseStep(beatInBar, beatPhase, 12, 65, s);
     const latin = computeLatinCubanMotion(relBeats);
     const bounce = Math.abs(Math.sin(beatPhase * Math.PI)) * 2.0 * s;
 
@@ -1836,6 +1853,15 @@
 
   function drawStickDancer(d, move, totalBeats, beatPhase, beatInBar, floorY, stageScale, totalBars, scene, looseness, options) {
     const opts = options || {};
+    const exitProg = constrain(typeof opts.exitProgress === 'number' ? opts.exitProgress : 0, 0, 1);
+    const exitEase = exitProg > 0.001 ? stepEase(exitProg) : 0;
+    let pushedExitCtx = false;
+    if (exitEase > 0.001 && typeof drawingContext !== 'undefined' && drawingContext) {
+      drawingContext.save();
+      drawingContext.globalAlpha *= Math.max(0, 1.0 - exitEase * 0.92);
+      pushedExitCtx = true;
+    }
+    try {
     const baseLoose = constrain(typeof looseness === 'number' ? looseness : 0, 0, 1);
     const isMj = move === 'MJ' && !opts.isCameo;
     const isFeels = move === 'FEELS';
@@ -1898,7 +1924,9 @@
     const renderXFrac = (isSalsaMain && !isFeels)
       ? (0.50 + (d.xFrac - 0.50) * 0.62)
       : d.xFrac;
-    const baseCx = width * renderXFrac;
+    const exitDir = d.id === 0 ? -1 : 1;
+    const exitShiftFrac = exitEase > 0.001 ? (exitDir * (d.id === 1 ? 0.68 : 0.44) * exitEase) : 0;
+    const baseCx = width * (renderXFrac + exitShiftFrac);
 
     const grooveAmp = 1.0 + loose * 0.28;
     const hipDrop = grooveDrop(b) * grooveAmp;
@@ -2657,6 +2685,9 @@
     }
     if (handsInFront) {
       drawForearmsAndHands();
+    }
+    } finally {
+      if (pushedExitCtx) drawingContext.restore();
     }
   }
 
@@ -3936,15 +3967,17 @@
     const noClap = Boolean(opts.clapOff || opts.noClap);
     const noKick = Boolean(opts.kickOff || opts.noKick);
     const resolvedPhrase = opts.phraseType || phraseType;
+    const hasDance = (k) => !Array.isArray(opts.dances) || normalizeDanceRepertoire(opts.dances).includes(k);
+    const wantFeels = hasDance('FEELS');
 
     if (lv <= 2) {
       return {
         level: lv,
-        label: lv === 1 ? 'NOD CHILL' : 'SWAY CHILL',
-        mode: 'FEELS',
-        feelsLevel: lv === 1 ? 4 : 5,
+        label: wantFeels ? (lv === 1 ? 'NOD CHILL' : 'SWAY CHILL') : (lv === 1 ? 'CHILL SWAY' : 'SHIMMY CHILL'),
+        mode: wantFeels ? 'FEELS' : 'SINGLE',
+        feelsLevel: wantFeels ? (lv === 1 ? 4 : 5) : 0,
         chaosLevel: 0,
-        moveName: 'FEELS',
+        moveName: wantFeels ? 'FEELS' : 'SHIMMY',
         looseness: 0.0,
         lightsMode: 'OFF',
         laserMode: 'OFF',
@@ -3956,11 +3989,11 @@
     if (lv <= 4) {
       return {
         level: lv,
-        label: lv === 3 ? 'TRANCE CHILL' : 'SOLID BREATHE',
-        mode: 'FEELS',
-        feelsLevel: lv === 3 ? (noKick ? 5 : 1) : 2,
+        label: wantFeels ? (lv === 3 ? 'TRANCE CHILL' : 'SOLID BREATHE') : (noKick ? 'SHIMMY GROOVE' : 'HOUSE CHILL'),
+        mode: wantFeels ? 'FEELS' : 'SINGLE',
+        feelsLevel: wantFeels ? (lv === 3 ? (noKick ? 5 : 1) : 2) : 0,
         chaosLevel: 0,
-        moveName: 'FEELS',
+        moveName: wantFeels ? 'FEELS' : (noKick ? 'SHIMMY' : 'HOUSE'),
         looseness: 0.0,
         lightsMode: '1',
         laserMode: 'OFF',
@@ -3972,11 +4005,11 @@
     if (lv <= 6) {
       return {
         level: lv,
-        label: lv === 5 ? 'HUG BREAK' : 'RISER BREATHE',
-        mode: 'FEELS',
-        feelsLevel: lv === 5 ? 3 : 6,
+        label: wantFeels ? (lv === 5 ? 'HUG BREAK' : 'RISER BREATHE') : (lv === 5 ? 'SHIMMY BREAK' : 'ARMS RISE'),
+        mode: wantFeels ? 'FEELS' : 'SINGLE',
+        feelsLevel: wantFeels ? (lv === 5 ? 3 : 6) : 0,
         chaosLevel: 0,
-        moveName: 'FEELS',
+        moveName: wantFeels ? 'FEELS' : (lv === 5 ? 'SHIMMY' : 'ARMS'),
         looseness: 0.0,
         lightsMode: '1',
         laserMode: 'OFF',
@@ -3988,11 +4021,11 @@
     if (noKick && noClap && lv <= 14) {
       return {
         level: lv,
-        label: lv >= 11 ? 'AMBIENT RISE' : 'NO DRUMS: FEELS',
-        mode: 'FEELS',
-        feelsLevel: lv >= 11 ? 6 : 5,
+        label: wantFeels ? (lv >= 11 ? 'AMBIENT RISE' : 'NO DRUMS: FEELS') : (lv >= 11 ? 'AMBIENT ARMS' : 'NO DRUMS: SWAY'),
+        mode: wantFeels ? 'FEELS' : 'SINGLE',
+        feelsLevel: wantFeels ? (lv >= 11 ? 6 : 5) : 0,
         chaosLevel: 0,
-        moveName: 'FEELS',
+        moveName: wantFeels ? 'FEELS' : (lv >= 11 ? 'ARMS' : 'SHIMMY'),
         looseness: 0.0,
         lightsMode: lv >= 11 ? '2' : '1',
         laserMode: 'OFF',
@@ -4024,7 +4057,7 @@
       return {
         level: lv,
         label: lbl,
-        mode: lv === 10 && !noKick ? 'PATTERN' : 'SINGLE',
+        mode: lv === 10 && !noKick && hasDance('PATTERN') ? 'PATTERN' : 'SINGLE',
         feelsLevel: 0,
         chaosLevel: 0,
         moveName: m,
@@ -4037,13 +4070,16 @@
       };
     }
     if (lv <= 12) {
+      const wantSalsa = !noKick && lv === 11 && hasDance('SALSA');
+      const wantPattern = !noKick && hasDance('PATTERN') && (lv === 12 || !wantSalsa);
+      const fallbackMove = noKick ? 'ARMS' : (wantSalsa ? 'SALSA-SHUFFLE' : '2-STEP');
       return {
         level: lv,
-        label: noKick ? 'KICK OFF: ARMS' : (lv === 11 ? 'SALSA LINE' : 'CREW PATTERN'),
-        mode: noKick ? 'SINGLE' : (lv === 11 ? 'SALSA' : 'PATTERN'),
+        label: noKick ? 'KICK OFF: ARMS' : (wantSalsa ? 'SALSA LINE' : (wantPattern ? 'CREW PATTERN' : '2-STEP DRIVE')),
+        mode: noKick ? 'SINGLE' : (wantSalsa ? 'SALSA' : (wantPattern ? 'PATTERN' : 'SINGLE')),
         feelsLevel: 0,
         chaosLevel: 0,
-        moveName: noKick ? 'ARMS' : (lv === 11 ? 'SALSA-SHUFFLE' : 'ARMS'),
+        moveName: wantPattern ? 'ARMS' : fallbackMove,
         looseness: 0.35,
         lightsMode: '2',
         laserMode: lv === 12 ? '1' : 'OFF',
@@ -4069,13 +4105,15 @@
       };
     }
     if (lv <= 16) {
+      const wantMj = lv === 16 && hasDance('MJ');
+      const altPattern = lv === 16 && !wantMj && hasDance('PATTERN');
       return {
         level: lv,
-        label: lv === 15 ? 'FIST DRIVE' : 'MJ CLIMAX',
-        mode: lv === 16 ? 'MJ' : 'SINGLE',
+        label: lv === 15 ? 'FIST DRIVE' : (wantMj ? 'MJ CLIMAX' : (altPattern ? 'PATTERN CLIMAX' : 'FIST CLIMAX')),
+        mode: wantMj ? 'MJ' : (altPattern ? 'PATTERN' : 'SINGLE'),
         feelsLevel: 0,
         chaosLevel: 0,
-        moveName: lv === 16 ? 'MJ' : 'FIST',
+        moveName: wantMj ? 'MJ' : 'FIST',
         looseness: 0.70,
         lightsMode: 'AUTO',
         laserMode: '2',
@@ -4084,13 +4122,14 @@
         showCameos: true
       };
     }
+    const wantChaos = hasDance('CHAOS');
     if (lv <= 18) {
       return {
         level: lv,
-        label: lv === 17 ? 'CHAOS 1: JUMP' : 'CHAOS 1: FIG-8',
-        mode: 'CHAOS',
+        label: wantChaos ? (lv === 17 ? 'CHAOS 1: JUMP' : 'CHAOS 1: FIG-8') : (lv === 18 ? 'PEAK JUMP' : 'HIGH JUMP'),
+        mode: wantChaos ? 'CHAOS' : (hasDance('PATTERN') ? 'PATTERN' : 'SINGLE'),
         feelsLevel: 0,
-        chaosLevel: 1,
+        chaosLevel: wantChaos ? 1 : 0,
         moveName: 'JUMP',
         looseness: 0.70,
         lightsMode: 'AUTO',
@@ -4103,11 +4142,11 @@
     if (lv === 19) {
       return {
         level: 19,
-        label: 'CHAOS 2: WINDMILL',
-        mode: 'CHAOS',
+        label: wantChaos ? 'CHAOS 2: WINDMILL' : 'FIST RAVE',
+        mode: wantChaos ? 'CHAOS' : (hasDance('PATTERN') ? 'PATTERN' : 'SINGLE'),
         feelsLevel: 0,
-        chaosLevel: 2,
-        moveName: 'JUMP',
+        chaosLevel: wantChaos ? 2 : 0,
+        moveName: wantChaos ? 'JUMP' : 'FIST',
         looseness: 0.70,
         lightsMode: 'AUTO',
         laserMode: 'AUTO',
@@ -4118,10 +4157,10 @@
     }
     return {
       level: 20,
-      label: 'CHAOS 3: CYBER STOMP',
-      mode: 'CHAOS',
+      label: wantChaos ? 'CHAOS 3: CYBER STOMP' : 'CYBER JUMP',
+      mode: wantChaos ? 'CHAOS' : (hasDance('PATTERN') ? 'PATTERN' : 'SINGLE'),
       feelsLevel: 0,
-      chaosLevel: 3,
+      chaosLevel: wantChaos ? 3 : 0,
       moveName: 'JUMP',
       looseness: 1.0,
       lightsMode: 'AUTO',
@@ -4134,7 +4173,10 @@
 
   function applyIntensityPreset(choreo, dancers, intensity, options, totalBars) {
     const opts = options || {};
-    const preset = resolveIntensityPreset(intensity, opts, opts.phraseType);
+    const rep = normalizeDanceRepertoire(opts.dances);
+    const hasDance = (k) => rep.includes(k);
+    choreo.allowedDances = rep;
+    const preset = resolveIntensityPreset(intensity, Object.assign({}, opts, { dances: rep }), opts.phraseType);
     choreo.noClap = Boolean(opts.clapOff || opts.noClap);
     choreo.noKick = Boolean(opts.kickOff || opts.noKick);
     clearSpecialModes(choreo);
@@ -4146,33 +4188,35 @@
       clearSalsaShuffleState(d);
     }
 
-    if (preset.mode === 'FEELS') {
+    if (preset.mode === 'FEELS' && hasDance('FEELS')) {
       choreo.isLocked = false;
       choreo.feelsMode = true;
       choreo.feelsLevel = preset.feelsLevel;
       choreo.feelsOriginBar = totalBars;
-      const feelsPool = choreo.noClap ? [4, 5, 6, 2] : [1, 2, 4, 5, 6, 3];
-      const startIdx = Math.max(0, feelsPool.indexOf(preset.feelsLevel));
-      choreo.phraseVariety = {
-        kind: 'FEELS',
-        pool: feelsPool,
-        cursor: startIdx,
-        originBar: totalBars
-      };
-    } else if (preset.mode === 'CHAOS') {
+      if (hasDance('RANDOM')) {
+        const feelsPool = choreo.noClap ? [4, 5, 6, 2] : [1, 2, 4, 5, 6, 3];
+        const startIdx = Math.max(0, feelsPool.indexOf(preset.feelsLevel));
+        choreo.phraseVariety = {
+          kind: 'FEELS',
+          pool: feelsPool,
+          cursor: startIdx,
+          originBar: totalBars
+        };
+      }
+    } else if (preset.mode === 'CHAOS' && hasDance('CHAOS')) {
       choreo.isLocked = false;
       choreo.chaosMode = true;
       choreo.chaosLevel = preset.chaosLevel;
       choreo.chaosOriginBar = totalBars;
-    } else if (preset.mode === 'MJ') {
+    } else if (preset.mode === 'MJ' && hasDance('MJ')) {
       choreo.isLocked = false;
       choreo.mjMode = true;
       choreo.mjOriginBar = totalBars;
-    } else if (preset.mode === 'SALSA') {
+    } else if (preset.mode === 'SALSA' && hasDance('SALSA')) {
       choreo.isLocked = false;
       choreo.salsaLineMode = true;
       choreo.salsaLineOriginBar = totalBars;
-    } else if (preset.mode === 'PATTERN') {
+    } else if (preset.mode === 'PATTERN' && hasDance('PATTERN')) {
       choreo.isLocked = false;
       choreo.patternMode = true;
       choreo.patternOriginBar = totalBars;
@@ -4182,22 +4226,25 @@
       }
     } else {
       choreo.isLocked = false;
+      const masterPool = ['HOUSE', '2-STEP', 'SHIMMY', 'SALSA-SHUFFLE', 'MOONWALK', 'ARMS', 'R-CLAP', 'L-CLAP'];
+      const groovePool = masterPool.filter(m => (hasDance('SALSA') || m !== 'SALSA-SHUFFLE') && isMoveAllowed(m, choreo.noClap, choreo.noKick));
       const moveIdx = Math.max(0, MOVES.indexOf(preset.moveName));
-      for (const d of dancers) {
-        d.moveIdx = moveIdx;
-      }
-      if (opts.phraseType === 'VERSE' || opts.phraseType === 'CHORUS' || opts.phraseType === 'INTRO' || opts.phraseType === 'BUILD' || opts.phraseType === 'BREAKDOWN') {
-        const masterPool = ['HOUSE', '2-STEP', 'SHIMMY', 'SALSA-SHUFFLE', 'MOONWALK', 'ARMS', 'R-CLAP', 'L-CLAP'];
-        const groovePool = masterPool.filter(m => isMoveAllowed(m, choreo.noClap, choreo.noKick));
-        if (groovePool.length > 0) {
-          const startIdx = Math.max(0, groovePool.indexOf(preset.moveName));
-          choreo.phraseVariety = {
-            kind: 'GROOVE',
-            pool: groovePool,
-            cursor: startIdx,
-            originBar: totalBars
-          };
+      for (let i = 0; i < dancers.length; i++) {
+        if (!hasDance('UNISON') && groovePool.length > 1) {
+          const altIdx = MOVES.indexOf(groovePool[(i + groovePool.indexOf(preset.moveName)) % groovePool.length]);
+          dancers[i].moveIdx = altIdx >= 0 ? altIdx : moveIdx;
+        } else {
+          dancers[i].moveIdx = moveIdx;
         }
+      }
+      if (hasDance('RANDOM') && groovePool.length > 0 && (opts.phraseType === 'VERSE' || opts.phraseType === 'CHORUS' || opts.phraseType === 'INTRO' || opts.phraseType === 'BUILD' || opts.phraseType === 'BREAKDOWN')) {
+        const startIdx = Math.max(0, groovePool.indexOf(preset.moveName));
+        choreo.phraseVariety = {
+          kind: 'GROOVE',
+          pool: groovePool,
+          cursor: startIdx,
+          originBar: totalBars
+        };
       }
     }
 
@@ -4206,6 +4253,8 @@
 
   global.StageDancers = {
     MOVES,
+    DEFAULT_DANCE_REPERTOIRE,
+    normalizeDanceRepertoire,
     HOUSE_INDEX,
     SWAP_INDEX,
     createChoreoState,

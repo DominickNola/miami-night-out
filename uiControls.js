@@ -65,7 +65,7 @@
     styleBtn(btnLock, 'rgba(0, 240, 255, 0.5)', '#00f0ff');
     bindTap(btnLock, handlers.onToggleLock);
 
-    const btnUnisonHouse = createButton('UNISON HOUSE');
+    const btnUnisonHouse = createButton('UNISON');
     styleBtn(btnUnisonHouse, 'rgba(0, 240, 255, 0.5)', '#00f0ff');
     bindTap(btnUnisonHouse, handlers.onUnisonHouse);
 
@@ -88,6 +88,10 @@
     const btnCameos = createButton('CAMEOS: OFF');
     styleBtn(btnCameos, 'rgba(0, 240, 255, 0.5)', '#00f0ff');
     bindTap(btnCameos, handlers.onToggleCameos);
+
+    const btnDancers = createButton('DANCERS: ON');
+    styleBtn(btnDancers, 'rgba(0, 240, 255, 0.5)', '#00f0ff');
+    bindTap(btnDancers, handlers.onToggleDancers);
 
     const btnLoose = createButton('LOOSE: 0%');
     styleBtn(btnLoose, 'rgba(0, 240, 255, 0.5)', '#00f0ff');
@@ -158,7 +162,7 @@
       const isLightScene = scene && scene.palette && scene.palette.dancerStyle === 'ink';
       const p = getHudPalette(isLightScene);
 
-      const allBtns = [btnMinus, lblBpm, btnPlus, btnBeat1, btnLock, btnUnisonHouse, btnPattern, btnMj, btnTheme, btnRandom, btnCameos, btnLoose, btnBreak, btnChaos, btnFeels, btnSalsa, btnLights, btnLaser, btnSmoke, btnCryo, btnJnco, btnOverride, btnCueLab];
+      const allBtns = [btnMinus, lblBpm, btnPlus, btnBeat1, btnLock, btnUnisonHouse, btnPattern, btnMj, btnTheme, btnRandom, btnCameos, btnDancers, btnLoose, btnBreak, btnChaos, btnFeels, btnSalsa, btnLights, btnLaser, btnSmoke, btnCryo, btnJnco, btnOverride, btnCueLab];
       for (const b of allBtns) b.style('font-family', p.font);
 
       const setIdle = (el, borderCol, textCol) => {
@@ -189,12 +193,12 @@
       }
 
       if (choreo.pendingUnisonHouse) {
-        btnUnisonHouse.html('ARMED: HOUSE');
+        btnUnisonHouse.html('ARMED: UNISON');
         btnUnisonHouse.style('border', `1px solid ${p.gold}`);
         btnUnisonHouse.style('color', p.gold);
         btnUnisonHouse.style('background', p.activeBg);
       } else {
-        btnUnisonHouse.html('UNISON HOUSE');
+        btnUnisonHouse.html('UNISON');
         setIdle(btnUnisonHouse);
       }
 
@@ -225,6 +229,16 @@
         btnCameos.style('background', p.activeBg);
       } else {
         setIdle(btnCameos);
+      }
+
+      const dOn = stageState.dancersVisible !== false;
+      btnDancers.html(dOn ? 'DANCERS: ON' : 'DANCERS: EXIT');
+      if (!dOn) {
+        btnDancers.style('border', `1px solid ${p.pink}`);
+        btnDancers.style('color', p.pink);
+        btnDancers.style('background', p.pinkBg);
+      } else {
+        setIdle(btnDancers);
       }
 
       const loosePct = Math.round(stageState.looseness * 100);
