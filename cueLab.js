@@ -4,12 +4,13 @@
   const PHRASE_DEFS = {
     INTRO: { label: 'INTRO', color: '#00f0ff', fill: 'rgba(0, 240, 255, 0.16)', min: 1, max: 3, def: 2, kickOff: true, clapOff: true },
     VERSE: { label: 'VERSE', color: '#22e58a', fill: 'rgba(34, 229, 138, 0.16)', min: 5, max: 11, def: 8, kickOff: false, clapOff: true },
+    CHORUS: { label: 'CHORUS', color: '#ff7043', fill: 'rgba(255, 112, 67, 0.18)', min: 11, max: 15, def: 13, kickOff: false, clapOff: false },
     BREAKDOWN: { label: 'BREAKDOWN', color: '#b86bff', fill: 'rgba(184, 107, 255, 0.18)', min: 1, max: 6, def: 4, kickOff: true, clapOff: true },
     BUILD: { label: 'BUILD', color: '#ffb020', fill: 'rgba(255, 176, 32, 0.18)', min: 11, max: 16, def: 14, kickOff: true, clapOff: false },
     DROP: { label: 'DROP', color: '#ff2e88', fill: 'rgba(255, 46, 136, 0.20)', min: 15, max: 20, def: 18, kickOff: false, clapOff: false },
     OUTRO: { label: 'OUTRO', color: '#7b93b8', fill: 'rgba(123, 147, 184, 0.16)', min: 1, max: 5, def: 2, kickOff: true, clapOff: true }
   };
-  const PHRASE_ORDER = ['INTRO', 'VERSE', 'BREAKDOWN', 'BUILD', 'DROP', 'OUTRO'];
+  const PHRASE_ORDER = ['INTRO', 'VERSE', 'CHORUS', 'BREAKDOWN', 'BUILD', 'DROP', 'OUTRO'];
 
   const SKIN_ORDER = ['NEON', 'SUNSET', 'CARBON', 'ACID', 'HUGHES', 'SPACEX', 'JOBS', 'EINSTEIN', 'TR808', 'AG'];
   const SKIN_PRESETS = {
@@ -373,6 +374,9 @@
       }
       #cue-lab-deck.open { display: block; }
       #cue-lab-deck.dj-mode { right: 238px; }
+      body.cl-clips-open #cue-lab-deck { right: 388px; }
+      body.cl-dj-open.cl-clips-open #cue-lab-deck { right: 618px; }
+      body.cl-clips-open #djm-mixer-rack { right: 388px; }
       body[data-skin="HUGHES"] #cue-lab-deck, body[data-skin="HUGHES"] #djm-mixer-rack {
         border-width: 3px;
         box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.82), inset 0 0 0 2px rgba(96, 58, 28, 0.72);
@@ -382,11 +386,11 @@
         background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0px, rgba(0, 0, 0, 0.22) 1px, transparent 1px, transparent 3px);
       }
 
-      /* Mid-screen docked DJM-S11 battle mixer rack */
+      /* Docked DJM-S11 battle mixer rack (top aligns cleanly with Cue Lab waves deck) */
       #djm-mixer-rack {
         position: fixed;
         right: 8px;
-        top: min(50vh, calc(100vh - 388px));
+        top: min(50vh, calc(100vh - 348px));
         bottom: 8px;
         width: 222px;
         z-index: 32;
@@ -396,13 +400,13 @@
         border: 2px solid var(--cl-mixer-border);
         border-radius: 10px;
         box-shadow: -8px 0 32px rgba(0, 0, 0, 0.72), inset 0 1.5px 0 rgba(255, 255, 255, 0.42), inset 0 -2px 5px rgba(0, 0, 0, 0.55);
-        padding: 9px 8px 8px;
+        padding: 6px 8px 6px;
         color: var(--cl-text);
         font-family: var(--cl-font);
         display: none;
         flex-direction: column;
         justify-content: space-between;
-        gap: 4px;
+        gap: 2px;
         user-select: none;
         -webkit-user-select: none;
         transition: background 0.2s ease, border-color 0.2s ease;
@@ -577,10 +581,10 @@
         padding: 3px; box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.95), 0 1px 0 rgba(255,255,255,0.24);
         display: flex; flex-direction: column; align-items: center; gap: 2px;
       }
-      #s11-screen-canvas { display: block; width: 96px; height: 112px; border-radius: 4px; }
+      #s11-screen-canvas { display: block; width: 92px; height: 104px; border-radius: 4px; }
       .s11-paddles {
         display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px;
-        padding: 3px 2px; border-top: 1px solid rgba(0,0,0,0.26); border-bottom: 1px solid rgba(0,0,0,0.26);
+        padding: 2px 2px; border-top: 1px solid rgba(0,0,0,0.26); border-bottom: 1px solid rgba(0,0,0,0.26);
         box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 0 rgba(255,255,255,0.18);
       }
       .s11-paddle {
@@ -592,14 +596,14 @@
       .s11-paddle.on-a { background: var(--cl-accent-a); color: #050810; border-color: #ffffff; box-shadow: 0 0 12px var(--cl-accent-a-bg); }
       .s11-paddle.on-b { background: var(--cl-accent-b); color: #ffffff; border-color: #ffffff; box-shadow: 0 0 12px var(--cl-accent-b-bg); }
       .s11-fader-deck {
-        flex: 1; min-height: 74px; display: grid; grid-template-columns: 18px 1fr 1fr 18px;
-        align-items: stretch; gap: 6px; padding: 2px 2px;
+        flex: 1; min-height: 58px; display: grid; grid-template-columns: 18px 1fr 1fr 18px;
+        align-items: stretch; gap: 6px; padding: 1px 2px;
       }
       .s11-vf-slot {
         position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
       }
       .s11-vf-track {
-        position: relative; width: 42px; height: 100%; min-height: 72px; cursor: ns-resize;
+        position: relative; width: 42px; height: 100%; min-height: 56px; cursor: ns-resize;
         background: repeating-linear-gradient(0deg, var(--cl-mixer-label) 0px, var(--cl-mixer-label) 1px, transparent 1px, transparent 10px);
         background-position: center; background-size: 28px 100%; background-repeat: no-repeat;
         display: flex; align-items: center; justify-content: center;
@@ -754,6 +758,201 @@
         content: ""; position: absolute; top: 2px; width: 7px; height: 3px; border-radius: 1.5px;
         background: #ff3824; box-shadow: 0 0 6px #ff3824;
       }
+
+      /* Hybrid Sample Deck C + Live 303+909 Resample Clip Bay (docked right of DJM Mixer, matching height) */
+      #clip-bay-rack {
+        position: fixed;
+        right: 8px;
+        bottom: 8px;
+        top: min(50vh, calc(100vh - 348px));
+        width: 372px;
+        z-index: 32;
+        box-sizing: border-box;
+        overflow: hidden;
+        display: none;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 5px;
+        padding: 7px 8px 7px;
+        border-radius: 10px;
+        border: 2px solid #59606c;
+        background:
+          repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, rgba(0,0,0,0.04) 1px, rgba(0,0,0,0.04) 2px),
+          linear-gradient(180deg, #252b36 0%, #151922 52%, #0e1118 100%);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.80), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        color: #e4ecf8;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #clip-bay-rack.open { display: flex; }
+      .cb-top {
+        display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap;
+        padding-bottom: 3px; border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .cb-badge-c {
+        background: #ff8c1a; color: #0b0e14; font-weight: 900; font-size: 10px;
+        padding: 1px 6px; border-radius: 3px; box-shadow: 0 0 8px rgba(255, 140, 26, 0.55);
+      }
+      .cb-upper-grid, .cb-lower-grid {
+        flex: 1; min-height: 0;
+        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+      }
+      .cb-slot {
+        background: #0a0d14; border: 1.5px solid #353d4b; border-radius: 5px;
+        padding: 3px 3px; display: flex; flex-direction: column; gap: 2px; min-height: 0;
+        box-shadow: inset 0 1px 6px rgba(0,0,0,0.85); transition: border-color 0.12s ease;
+      }
+      .cb-slot.playing { border-color: #ff9f1c; box-shadow: 0 0 10px rgba(255, 159, 28, 0.35), inset 0 1px 6px rgba(0,0,0,0.85); }
+      .cb-slot.drag-over { border-color: #22e58a; box-shadow: 0 0 10px rgba(34, 229, 138, 0.45); }
+      .cb-slot-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 2px;
+      }
+      .cb-slot-name {
+        font-size: 8px; font-weight: 800; color: #dce7f7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+      }
+      .cb-slot-name:hover { color: #52e5ff; }
+      .cb-loop-btn {
+        background: #171c26; border: 1px solid #3a4354; color: #7a8aa3; border-radius: 3px;
+        font-family: inherit; font-size: 8px; font-weight: 900; padding: 0 3px; cursor: pointer; line-height: 13px;
+      }
+      .cb-loop-btn.on {
+        background: rgba(34, 229, 138, 0.20); border-color: #22e58a; color: #4dffab; box-shadow: 0 0 6px rgba(34, 229, 138, 0.35);
+      }
+      .cb-wave {
+        display: block; flex: 1; width: 100%; min-height: 20px; border-radius: 3px; background: #04060b; border: 1px solid #242b38; cursor: pointer;
+      }
+      .cb-mixer-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 1px; padding-top: 1px;
+      }
+      .cb-play {
+        width: 19px; height: 19px; border-radius: 4px; border: 1px solid #3f4859;
+        background: linear-gradient(180deg, #2b323e 0%, #191e26 100%); color: #dbe6f5;
+        font-size: 8.5px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; flex-shrink: 0;
+      }
+      .cb-play.playing {
+        background: linear-gradient(180deg, #ffb02e 0%, #e07b00 100%); color: #090b10; border-color: #ffe299;
+        box-shadow: 0 0 8px rgba(255, 166, 36, 0.65);
+      }
+      .cb-play.queued {
+        background: rgba(0, 229, 255, 0.24); color: #52e5ff; border-color: #52e5ff;
+        box-shadow: 0 0 8px rgba(0, 229, 255, 0.55);
+      }
+      .cb-vu-rail {
+        width: 6px; height: 24px; background: #05080f; border: 1px solid #293140; border-radius: 2px;
+        padding: 1px; display: flex; flex-direction: column-reverse; gap: 1px; flex-shrink: 0;
+      }
+      .cb-vu-seg { flex: 1; border-radius: 1px; background: #192130; }
+      .cb-rec-btn {
+        background: linear-gradient(180deg, #d92638 0%, #991322 100%); color: #ffffff;
+        border: 1px solid #ff7a88; border-radius: 3px; font-family: inherit; font-size: 8px;
+        font-weight: 900; padding: 1px 4px; cursor: pointer; white-space: nowrap;
+      }
+      .cb-subhead {
+        display: flex; align-items: center; justify-content: space-between;
+        font-size: 8.5px; font-weight: 900; letter-spacing: 0.08em; color: #ffaa44;
+        border-top: 1px solid rgba(255, 255, 255, 0.12); padding-top: 3px;
+      }
+
+      /* Classic Cream/Stone Logo-Free TR-909 Drum Computer Rack */
+      #tr909-rack {
+        position: fixed;
+        right: 8px;
+        bottom: 358px;
+        width: min(464px, calc(100vw - 24px));
+        z-index: 33;
+        box-sizing: border-box;
+        display: none;
+        flex-direction: column;
+        gap: 5px;
+        padding: 8px 10px 8px;
+        border-radius: 8px;
+        border: 2px solid #756e5f;
+        background:
+          repeating-linear-gradient(90deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, rgba(0,0,0,0.025) 1px, rgba(0,0,0,0.025) 2px),
+          linear-gradient(180deg, #f1eadb 0%, #e1d8c5 54%, #cfc5af 100%);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78), inset 0 1.5px 0 rgba(255, 255, 255, 0.85), inset 0 -2px 5px rgba(70, 62, 48, 0.35);
+        color: #1f1c16;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        user-select: none;
+        -webkit-user-select: none;
+        --cl-mixer-label: #26221b;
+        --cl-mixer-label-shadow: 0 1px 0 rgba(255,255,255,0.75);
+        --cl-knob-dark: #25272d;
+        --cl-knob-dark-stroke: #565a66;
+        --cl-knob-silver: #f5efe2;
+        --cl-knob-silver-stroke: #857d6c;
+        --cl-accent-a: #ff581a;
+        --cl-accent-b: #0ea5e9;
+        --cl-gold: #ff6b00;
+      }
+      #tr909-rack.open { display: flex; }
+      #tr909-rack.big {
+        width: min(820px, calc(100vw - 24px));
+        padding: 12px 15px 12px;
+        gap: 8px;
+      }
+      #tr909-rack.big .n9-title { font-size: 13px; padding: 2px 8px; }
+      #tr909-rack.big .tb303-mini-btn { font-size: 11px; padding: 3.5px 8px; }
+      #tr909-rack.big .n9-knobs { padding: 6px 8px; gap: 4px; }
+      #tr909-rack.big .n9-knobs svg { width: 38px; height: 38px; }
+      #tr909-rack.big .n9-knobs .s11-knob-lbl { font-size: 10px; }
+      #tr909-rack.big .n9-matrix { padding: 7px 9px; gap: 5px; }
+      #tr909-rack.big .n9-row { grid-template-columns: 52px repeat(16, 1fr); gap: 4px; }
+      #tr909-rack.big .n9-pad { height: 24px; font-size: 11px; border-radius: 4px; }
+      #tr909-rack.big .n9-step { height: 24px; border-radius: 3px; }
+      .n9-top {
+        display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap;
+        padding-bottom: 4px; border-bottom: 1.5px solid #4c463b;
+        box-shadow: 0 1px 0 rgba(255,255,255,0.65);
+      }
+      .n9-title {
+        font-size: 9.5px; font-weight: 900; letter-spacing: 0.10em; color: #201d17;
+        padding: 1px 5px; border-radius: 3px; background: #ff581a; color: #ffffff;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.35);
+      }
+      .n9-knobs {
+        display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; justify-items: center;
+        gap: 2px; padding: 3px 4px;
+        background: rgba(255,255,255,0.32); border: 1px solid rgba(60, 52, 40, 0.28); border-radius: 5px;
+      }
+      .n9-matrix {
+        background: #23201c; border: 1.5px solid #4a4439; border-radius: 5px;
+        padding: 4px 5px; display: flex; flex-direction: column; gap: 2.5px;
+        box-shadow: inset 0 2px 8px rgba(0,0,0,0.85);
+      }
+      .n9-row {
+        display: grid; grid-template-columns: 36px repeat(16, 1fr); align-items: center; gap: 2px;
+      }
+      .n9-pad {
+        height: 15px; border-radius: 3px; border: 1px solid #16130f;
+        background: linear-gradient(180deg, #4b453c 0%, #2f2b25 100%); color: #efe7d6;
+        font-family: inherit; font-size: 8px; font-weight: 900; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center; padding: 0;
+        transition: transform 0.06s ease;
+      }
+      .n9-pad.hit {
+        background: linear-gradient(180deg, #ff7a33 0%, #ff4500 100%); color: #ffffff;
+        border-color: #ffd8b8; box-shadow: 0 0 8px #ff581a; transform: scale(1.04);
+      }
+      .n9-step {
+        height: 14px; border-radius: 2px; border: 1px solid #16130f; cursor: pointer; position: relative; padding: 0;
+        background: #4e4941;
+      }
+      .n9-step.grp-alt { background: #6b6458; }
+      .n9-step.on {
+        background: linear-gradient(180deg, #ff6c2c 0%, #d93800 100%);
+        border-color: #ffb899; box-shadow: 0 0 5px rgba(255, 88, 26, 0.75);
+      }
+      .n9-step.playhead {
+        outline: 1.5px solid #ffffff; z-index: 2;
+      }
+      .n9-step.on.playhead {
+        background: #fff2b2; box-shadow: 0 0 8px #ffffff;
+      }
+      .cl-btn.eject { border-color: rgba(255, 130, 96, 0.35); color: #9fb0c8; opacity: 0.65; }
+      .cl-btn.eject.loaded { opacity: 1; border-color: #ff7a59; color: #ff9c82; background: rgba(255, 92, 56, 0.16); }
     `;
     document.head.appendChild(style);
   }
@@ -814,8 +1013,8 @@
     return { bins, low, mid, high, durationSec };
   }
 
-  function extractSpectralBins(audioBuffer) {
-    const bins = 900;
+  function extractSpectralBins(audioBuffer, customBins) {
+    const bins = customBins || 900;
     const low = new Float32Array(bins), mid = new Float32Array(bins), high = new Float32Array(bins);
     const sr = audioBuffer.sampleRate || 44100;
     const ch0 = audioBuffer.getChannelData(0);
@@ -1036,8 +1235,18 @@
       muted: false,
       synthBeat: false,
       synth303Open: false,
+      tr909Open: false,
+      tr909Large: false,
+      synthFreeLastMs: 0,
+      synthFreeBeatPos: 0,
       midiStripOpen: false,
       synthLarge: false,
+      clipDeckOpen: false,
+      clipQuant: 'BEAT',    // 'BEAT' | 'BAR' | 'FREE'
+      clipRoute: 'MSTR',    // 'MSTR' | 'A' | 'B'
+      clipMasterVol: 0.85,
+      lastClipBeatAbs: -1,
+      lastClipBarAbs: -1,
       midiTool: 'NOTE',     // 'NOTE' | 'ACC' | 'SLD' | 'CUT' | 'MUTE' | 'ERASE'
       midiScope: 'BAR',     // 'BAR' | 'PAT'
       midiScaleLock: true,  // Acid Minor snap vs Chromatic
@@ -1046,6 +1255,15 @@
       midiHoverText: '4-BAR PIANO ROLL • CLICK OR DRAG TO DRAW',
       synthDeckId: 'A',
       synthDrums: true,
+      drumMode: 'FREE',     // 'FREE' (always pounds 909 grid) | 'CUE' (honors Cue Lab KICK:OFF/CLAP:OFF & BUILD rolls)
+      drum909: {
+        volume: 0.86,
+        kickTune: 0.50,
+        kickDecay: 0.50,
+        snareSnap: 0.58,
+        hatDecay: 0.45,
+        patIdx: 0
+      },
       nextSynthBeatTime: 0,
       nextSynthBeatIdx: 0,
       last303StepAbs: -1,
@@ -1053,6 +1271,8 @@
       last303RollAbs: -1,
       last303LedStep: -1,
       lastSynthCueRef: null,
+      synthLights: true,
+      fxEnv: { acidAccent: 0, acidStep: 0, acidCut: 0.42, drumKick: 0, drumClap: 0, clipVu: 0 },
       synth303: {
         wave: 'sawtooth',
         subOn: false,     // -12st Square sub-oscillator
@@ -1115,8 +1335,11 @@
           <span id="cl-onair-banner" style="font-size:12px;font-weight:800;color:var(--cl-gold);display:none;">ON AIR: DECK A</span>
         </div>
         <div class="cl-group">
-          <button id="cl-synth-btn" class="cl-btn" title="Open Logo-Free Silver TB-303 Acid Synth + Reactive 909 Rhythm">303: OFF</button>
+          <button id="cl-synth-btn" class="cl-btn" title="Open Logo-Free Silver TB-303 Acid Synth">303: OFF</button>
+          <button id="cl-909-toggle" class="cl-btn" title="Open Classic Cream TR-909 Drum Machine">909: OFF</button>
           <button id="cl-midi-toggle" class="cl-btn" title="Toggle Timeline 303 MIDI Piano-Roll & Cutoff Envelope Strip">MIDI: OFF</button>
+          <button id="cl-clips-toggle" class="cl-btn" title="Open Sample Deck C + 4-Bar 303 Resample Clip Bay">DECK C</button>
+          <button id="cl-circus-toggle" class="cl-btn active" title="Toggle Synth + Sampler Audio-Reactive Stage Lights, Lasers & Dancer Circus Magic">CIRCUS: ON</button>
           <button id="cl-snap-mode" class="cl-btn active">SNAP: BAR</button>
           <button id="cl-click-mode" class="cl-btn pink active">CLICK: +CUE</button>
           <button id="cl-zoom-btn" class="cl-btn">1x ZOOM</button>
@@ -1131,6 +1354,7 @@
             <span class="cl-badge">DECK A</span>
             <span id="cl-title-A" style="font-size:13px;font-weight:700;color:var(--cl-text);"></span>
             <button id="cl-drop-A" class="cl-btn">DROP AUDIO / JSON</button>
+            <button id="cl-eject-A" class="cl-btn eject" title="Eject loaded audio file and reset Deck A back to clean synth/demo">⏏ EJECT</button>
             <input id="cl-file-A" type="file" accept="audio/*,.json,application/json" style="display:none;" />
           </div>
           <div class="cl-group" style="margin-left:auto;">
@@ -1167,6 +1391,7 @@
             <span class="cl-badge deck-b">DECK B</span>
             <span id="cl-title-B" style="font-size:13px;font-weight:700;color:var(--cl-text);"></span>
             <button id="cl-drop-B" class="cl-btn">DROP AUDIO / JSON</button>
+            <button id="cl-eject-B" class="cl-btn eject" title="Eject loaded audio file and reset Deck B back to clean synth/demo">⏏ EJECT</button>
             <input id="cl-file-B" type="file" accept="audio/*,.json,application/json" style="display:none;" />
           </div>
           <div class="cl-group" style="margin-left:auto;">
@@ -1203,10 +1428,10 @@
           <div class="cl-group" id="cl-phrase-pills"></div>
         </div>
         <div class="cl-section">
-          <span class="cl-label">REMOVE (LIT = OFF)</span>
+          <span class="cl-label">RHYTHM (LIT = ON)</span>
           <div class="cl-group">
-            <button id="cl-rhythm-kick" class="cl-btn" title="Negative removal: lit = Kick is OFF">KICK</button>
-            <button id="cl-rhythm-clap" class="cl-btn" title="Negative removal: lit = Clap is OFF">CLAP</button>
+            <button id="cl-rhythm-kick" class="cl-btn" title="Lit = Kick is ON for this cue">KICK: ON</button>
+            <button id="cl-rhythm-clap" class="cl-btn" title="Lit = Clap is ON for this cue">CLAP: ON</button>
             <button id="cl-del-cue" class="cl-btn" style="border-color:rgba(255,95,95,0.6);color:#ff7b7b;">DEL</button>
           </div>
         </div>
@@ -1240,8 +1465,10 @@
       <div class="tb303-top">
         <span class="tb303-title">303 ACID</span>
         <div class="cl-group" style="gap:3px;">
-          <button id="tb303-deck-btn" class="tb303-mini-btn" title="Route 303 + Drums through Deck A or Deck B on DJM Mixer">CH: A</button>
-          <button id="tb303-drums-btn" class="tb303-mini-btn lit" title="Toggle reactive 909 Kick/Clap/Hats/Build Rolls/Crash obeying Cue Lab KICK:OFF / CLAP:OFF">+909</button>
+          <button id="tb303-play-btn" class="tb303-mini-btn" title="Play / Pause 303 + 909 Synth (auto-syncs to Deck when playing, or runs free at Master BPM)">▶ PLAY</button>
+          <button id="tb303-deck-btn" class="tb303-mini-btn" title="Route 303 + 909 through Deck A or Deck B on DJM Mixer">CH: A</button>
+          <button id="tb303-drums-btn" class="tb303-mini-btn lit" title="Toggle 909 Rhythm On / Off">+909</button>
+          <button id="tb303-909ui-btn" class="tb303-mini-btn" title="Open / Close Classic Cream TR-909 Drum Rack">909 UI</button>
           <button id="tb303-wave-btn" class="tb303-mini-btn" title="Switch TB-303 VCO Waveform">SAW</button>
           <button id="tb303-sub-btn" class="tb303-mini-btn" title="Toggle -1 Octave Square Sub-Oscillator">SUB</button>
           <button id="tb303-env-btn" class="tb303-mini-btn lit" title="Cycle Filter Cutoff Envelope Shape (BUTTER / SNAP / SWELL / WOW)">ENV: BUTTER</button>
@@ -1255,6 +1482,7 @@
           <select id="tb303-twist-sel" class="tb303-mini-btn" title="Intensity & Timeline Knob Twist Automation Bank" style="max-width:112px;"></select>
           <button id="tb303-rand-btn" class="tb303-mini-btn" title="Generate new randomized 16-step acid pattern">RAND</button>
           <button id="tb303-midi-btn" class="tb303-mini-btn" title="Show / Hide Timeline 303 MIDI Strip">STRIP</button>
+          <button id="tb303-circus-btn" class="tb303-mini-btn lit" title="Drive Stage Lights & Lasers with 303 + 909 + Deck C Audio">CIRCUS</button>
           <button id="tb303-size-btn" class="tb303-mini-btn" title="Toggle 2x Jumbo Size for 303 + MIDI Roll">2x</button>
           <button id="tb303-close-btn" class="tb303-mini-btn">✕</button>
         </div>
@@ -1306,6 +1534,700 @@
     `;
     document.body.appendChild(midiRackEl);
     const $mr = (id) => midiRackEl.querySelector(`#${id}`);
+
+    // Hybrid Sample Deck C (4 Audio Sampler Bays + 4 Live 303+909 Resample Slots)
+    const clipRackEl = document.createElement('div');
+    clipRackEl.id = 'clip-bay-rack';
+    clipRackEl.innerHTML = `
+      <span class="hw-screw tl"></span><span class="hw-screw tr"></span><span class="hw-screw bl"></span><span class="hw-screw br"></span>
+      <div class="cb-top">
+        <div class="cl-group" style="gap:5px;">
+          <span class="cb-badge-c">C</span>
+          <span style="font-size:9.5px;font-weight:900;letter-spacing:0.08em;color:#f1f6ff;">SAMPLE DECK C // CLIPS</span>
+        </div>
+        <div class="cl-group" style="gap:4px;">
+          <button id="cb-quant-btn" class="tb303-mini-btn lit" title="Quantized Clip Launch Mode">Q: BEAT</button>
+          <button id="cb-route-btn" class="tb303-mini-btn" title="Route Sample Deck C to Master or Deck A/B EQ & Filter">OUT: MSTR</button>
+          <span id="cb-master-knob"></span>
+          <button id="cb-close-btn" class="tb303-mini-btn" title="Hide Sample Deck C">✕</button>
+        </div>
+      </div>
+      <div class="cb-upper-grid" id="cb-upper-grid"></div>
+      <div class="cb-subhead">
+        <span>303 + 909 RESAMPLE SLOTS</span>
+        <span style="color:#8da2c2;font-weight:700;">REC 4B • DROP WAV/MP3 ON ANY SLOT</span>
+      </div>
+      <div class="cb-lower-grid" id="cb-lower-grid"></div>
+    `;
+    document.body.appendChild(clipRackEl);
+    const $cb = (id) => clipRackEl.querySelector(`#${id}`);
+
+    // Classic Cream/Stone Logo-Free TR-909 Rhythm Composer (docked right above Mixer / Sample Deck C)
+    const tr909El = document.createElement('div');
+    tr909El.id = 'tr909-rack';
+    tr909El.innerHTML = `
+      <span class="hw-screw tl"></span><span class="hw-screw tr"></span><span class="hw-screw bl"></span><span class="hw-screw br"></span>
+      <div class="n9-top">
+        <span class="n9-title">909 RHYTHM</span>
+        <div class="cl-group" style="gap:3px;">
+          <button id="n9-play-btn" class="tb303-mini-btn" title="Play / Pause 303 + 909 Rhythm">▶ PLAY</button>
+          <button id="n9-power-btn" class="tb303-mini-btn lit" title="Mute / Unmute 909 Drums">909: ON</button>
+          <button id="n9-mode-btn" class="tb303-mini-btn lit" title="FREE: Always play full 909 grid | CUE: Obey Cue Lab KICK:OFF & CLAP:OFF">FREE</button>
+          <button id="n9-pat-btn" class="tb303-mini-btn" title="Cycle 909 Rhythm Presets">TECHNO</button>
+          <button id="n9-clr-btn" class="tb303-mini-btn" title="Clear all steps in 909 grid">CLR</button>
+          <button id="n9-size-btn" class="tb303-mini-btn" title="Toggle 2x Jumbo Size for 909 Drum Rack">2x</button>
+          <button id="n9-close-btn" class="tb303-mini-btn" title="Hide 909 Rack">✕</button>
+        </div>
+      </div>
+      <div class="n9-knobs" id="n9-knobs"></div>
+      <div class="n9-matrix" id="n9-matrix"></div>
+    `;
+    document.body.appendChild(tr909El);
+    const $n9 = (id) => tr909El.querySelector(`#${id}`);
+
+    const TR909_ROWS = [
+      { id: 'KICK', label: 'BD', title: '909 Bass Drum' },
+      { id: 'SNARE', label: 'SD', title: '909 Snare Drum' },
+      { id: 'CLAP', label: 'CP', title: '909 Hand Clap' },
+      { id: 'CH', label: 'CH', title: '909 Closed Hi-Hat' },
+      { id: 'OH', label: 'OH', title: '909 Open Hi-Hat' },
+      { id: 'CRASH', label: 'CR', title: '909 Crash Cymbal' }
+    ];
+    const TR909_PRESETS = [
+      { name: 'TECHNO', grid: { KICK: [0, 4, 8, 12], SNARE: [], CLAP: [4, 12], CH: [1, 3, 5, 7, 9, 11, 13, 15], OH: [2, 6, 10, 14], CRASH: [] } },
+      { name: 'ACID', grid: { KICK: [0, 4, 8, 10, 12], SNARE: [4, 12, 15], CLAP: [4, 12], CH: [1, 5, 9, 13], OH: [2, 6, 10, 14], CRASH: [0] } },
+      { name: 'BROKEN', grid: { KICK: [0, 3, 6, 10, 12], SNARE: [4, 12, 14], CLAP: [4, 12], CH: [1, 5, 7, 9, 11, 15], OH: [2, 8, 14], CRASH: [] } }
+    ];
+    const active909Grid = {};
+    const n9Pads = {};
+    const n9Steps = {};
+    let lastN9PlayStep = -1;
+
+    function render909MatrixCells() {
+      for (const r of TR909_ROWS) {
+        const rowState = active909Grid[r.id];
+        const btns = n9Steps[r.id];
+        if (!rowState || !btns) continue;
+        for (let s = 0; s < 16; s++) btns[s].classList.toggle('on', Boolean(rowState[s]));
+      }
+    }
+
+    function load909Preset(idx) {
+      const safeIdx = ((idx % TR909_PRESETS.length) + TR909_PRESETS.length) % TR909_PRESETS.length;
+      state.drum909.patIdx = safeIdx;
+      const preset = TR909_PRESETS[safeIdx];
+      for (const r of TR909_ROWS) {
+        const arr = new Array(16).fill(false);
+        const onSteps = preset.grid[r.id] || [];
+        for (const s of onSteps) { if (s >= 0 && s < 16) arr[s] = true; }
+        active909Grid[r.id] = arr;
+      }
+      render909MatrixCells();
+    }
+
+    function flash909Pad(kind) {
+      const pad = n9Pads[kind];
+      if (!pad || !state.tr909Open) return;
+      pad.classList.add('hit');
+      clearTimeout(pad._hitTimer);
+      pad._hitTimer = setTimeout(() => pad.classList.remove('hit'), 85);
+    }
+
+    function set909Playhead(step) {
+      if (lastN9PlayStep >= 0 && lastN9PlayStep < 16) {
+        for (const r of TR909_ROWS) {
+          if (n9Steps[r.id] && n9Steps[r.id][lastN9PlayStep]) n9Steps[r.id][lastN9PlayStep].classList.remove('playhead');
+        }
+      }
+      lastN9PlayStep = step;
+      if (step >= 0 && step < 16 && state.tr909Open) {
+        for (const r of TR909_ROWS) {
+          if (n9Steps[r.id] && n9Steps[r.id][step]) n9Steps[r.id][step].classList.add('playhead');
+        }
+      }
+    }
+
+    const n9KnobContainer = $n9('n9-knobs');
+    if (n9KnobContainer) {
+      createRotaryKnob(n9KnobContainer, '909 VOL', { size: 22, role: 'a', unipolar: true, defaultValue: state.drum909.volume, onChange: (v) => { state.drum909.volume = v; update303FxParams(); } });
+      createRotaryKnob(n9KnobContainer, 'BD TUNE', { size: 22, silver: true, role: 'a', unipolar: true, defaultValue: state.drum909.kickTune, onChange: (v) => { state.drum909.kickTune = v; } });
+      createRotaryKnob(n9KnobContainer, 'BD DEC', { size: 22, silver: true, role: 'a', unipolar: true, defaultValue: state.drum909.kickDecay, onChange: (v) => { state.drum909.kickDecay = v; } });
+      createRotaryKnob(n9KnobContainer, 'SD SNAP', { size: 22, silver: true, role: 'a', unipolar: true, defaultValue: state.drum909.snareSnap, onChange: (v) => { state.drum909.snareSnap = v; } });
+      createRotaryKnob(n9KnobContainer, 'OH DEC', { size: 22, silver: true, role: 'a', unipolar: true, defaultValue: state.drum909.hatDecay, onChange: (v) => { state.drum909.hatDecay = v; } });
+    }
+
+    const n9MatrixEl = $n9('n9-matrix');
+    if (n9MatrixEl) {
+      for (const r of TR909_ROWS) {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'n9-row';
+        const padBtn = document.createElement('button');
+        padBtn.className = 'n9-pad';
+        padBtn.textContent = r.label;
+        padBtn.title = `Audition ${r.title}`;
+        padBtn.addEventListener('click', () => {
+          ensureAudioCtx();
+          trigger909DrumHit(r.id, decks[state.synthDeckId] || decks.A);
+        });
+        rowEl.appendChild(padBtn);
+        n9Pads[r.id] = padBtn;
+        n9Steps[r.id] = [];
+        for (let s = 0; s < 16; s++) {
+          const stBtn = document.createElement('button');
+          stBtn.className = 'n9-step' + ((Math.floor(s / 4) % 2 === 1) ? ' grp-alt' : '');
+          stBtn.title = `${r.title} Step ${s + 1}`;
+          stBtn.addEventListener('click', () => {
+            if (!active909Grid[r.id]) active909Grid[r.id] = new Array(16).fill(false);
+            active909Grid[r.id][s] = !active909Grid[r.id][s];
+            stBtn.classList.toggle('on', active909Grid[r.id][s]);
+          });
+          rowEl.appendChild(stBtn);
+          n9Steps[r.id].push(stBtn);
+        }
+        n9MatrixEl.appendChild(rowEl);
+      }
+      load909Preset(0);
+    }
+
+    // Shared Clip Slot State (Upper 0..3 = Audio Sampler C, Lower 4..7 = Live 303+909 4-Bar Resample)
+    const clipSlots = [
+      { id: 0, row: 'upper', name: '01 SUB BOOM', loop: false, vol: 0.85, filter: 0, starter: 'SUB_BOOM', baseBpm: null },
+      { id: 1, row: 'upper', name: '02 RAVE STAB', loop: false, vol: 0.82, filter: 0, starter: 'RAVE_STAB', baseBpm: null },
+      { id: 2, row: 'upper', name: '03 DROID ACID', loop: true, vol: 0.78, filter: 0, starter: 'DROID_ACID', baseBpm: 124 },
+      { id: 3, row: 'upper', name: '04 TECHHOUSE', loop: true, vol: 0.82, filter: 0, starter: 'TECHHOUSE', baseBpm: 124 },
+      { id: 4, row: 'lower', name: 'S1 LIVE 303', loop: true, vol: 0.85, filter: 0, starter: null, baseBpm: 124 },
+      { id: 5, row: 'lower', name: 'S2 RUMBLE', loop: true, vol: 0.85, filter: 0, starter: null, baseBpm: 124 },
+      { id: 6, row: 'lower', name: 'S3 DROP HOOK', loop: true, vol: 0.85, filter: 0, starter: null, baseBpm: 124 },
+      { id: 7, row: 'lower', name: 'S4 BREAK', loop: true, vol: 0.85, filter: 0, starter: null, baseBpm: 124 }
+    ].map((s) => Object.assign(s, {
+      audioBuffer: null, spectral: null, sourceNode: null, dsp: null,
+      isPlaying: false, queued: false, isRecording: false, playStartTime: 0,
+      el: null, waveCvs: null, nameEl: null, loopBtn: null, playBtn: null, recBtn: null,
+      vuSegs: [], vuSmooth: 0, lastVuLit: -1
+    }));
+
+    const clipFileInput = document.createElement('input');
+    clipFileInput.type = 'file';
+    clipFileInput.accept = 'audio/*';
+    clipFileInput.style.display = 'none';
+    clipRackEl.appendChild(clipFileInput);
+    let pendingClipSlot = null;
+
+    let clipBus = null;
+    function applyClipRoute() {
+      const ctxA = state.audioCtx;
+      if (!ctxA || !clipBus) return;
+      try { clipBus.disconnect(); } catch (_e) {}
+      setParam(clipBus.gain, state.clipMasterVol, 0.015);
+      if (state.clipRoute === 'A' && decks.A.dsp) clipBus.connect(decks.A.dsp.trimGain);
+      else if (state.clipRoute === 'B' && decks.B.dsp) clipBus.connect(decks.B.dsp.trimGain);
+      else if (state.masterGain) clipBus.connect(state.masterGain);
+    }
+
+    function ensureClipSlotDsp(slot) {
+      const ctxA = ensureAudioCtx();
+      if (!ctxA) return null;
+      if (!clipBus) {
+        clipBus = ctxA.createGain();
+        clipBus.gain.value = state.clipMasterVol;
+        applyClipRoute();
+      }
+      if (!slot.dsp) {
+        const lpf = ctxA.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 20000; lpf.Q.value = 0.85;
+        const hpf = ctxA.createBiquadFilter(); hpf.type = 'highpass'; hpf.frequency.value = 18; hpf.Q.value = 0.85;
+        const gainNode = ctxA.createGain(); gainNode.gain.value = slot.vol;
+        const analyser = ctxA.createAnalyser(); analyser.fftSize = 128; analyser.smoothingTimeConstant = 0.6;
+        lpf.connect(hpf); hpf.connect(gainNode); gainNode.connect(analyser); analyser.connect(clipBus);
+        slot.dsp = { lpf, hpf, gainNode, analyser, vuBytes: new Uint8Array(analyser.fftSize) };
+      }
+      return slot.dsp;
+    }
+
+    function applyClipSlotParams(slot) {
+      if (!slot.dsp || !state.audioCtx) return;
+      const f = slot.filter || 0;
+      let lpfHz = 20000, hpfHz = 18, effGain = slot.vol;
+      if (f < -0.03) {
+        const frac = Math.max(0, 1 + f);
+        lpfHz = 20 * Math.pow(20000 / 20, frac);
+        if (frac < 0.08) effGain *= Math.max(0, frac / 0.08);
+      } else if (f > 0.03) {
+        hpfHz = 18 * Math.pow(9000 / 18, Math.min(1, f));
+      }
+      setParam(slot.dsp.lpf.frequency, lpfHz, 0.015);
+      setParam(slot.dsp.hpf.frequency, hpfHz, 0.015);
+      setParam(slot.dsp.gainNode.gain, effGain, 0.015);
+    }
+
+    function buildStarterClipBuffer(ctxA, kind) {
+      const sr = ctxA.sampleRate || 44100;
+      const barSec = (4 * 60) / 124; // 4-beat bar at 124 BPM
+      const dur = kind === 'SUB_BOOM' ? 0.95 : (kind === 'RAVE_STAB' ? 0.55 : barSec);
+      const len = Math.max(1024, Math.floor(sr * dur));
+      const buf = ctxA.createBuffer(2, len, sr);
+      const L = buf.getChannelData(0), R = buf.getChannelData(1);
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        let lVal = 0, rVal = 0;
+        if (kind === 'SUB_BOOM') {
+          const phase = 2 * Math.PI * (34 * t + (94 / 6.5) * (1 - Math.exp(-6.5 * t)));
+          const env = Math.min(1, t / 0.006) * Math.exp(-3.4 * t);
+          lVal = rVal = Math.tanh(Math.sin(phase) * 1.4) * env * 0.78;
+        } else if (kind === 'RAVE_STAB') {
+          const env = Math.min(1, t / 0.004) * Math.exp(-7.2 * t);
+          const freqs = [220, 261.63, 329.63, 392, 493.88];
+          let sL = 0, sR = 0;
+          for (let k = 0; k < freqs.length; k++) {
+            const pL = ((t * freqs[k] * (1 + k * 0.0018)) % 1) * 2 - 1;
+            const pR = ((t * freqs[k] * (1 - k * 0.0018)) % 1) * 2 - 1;
+            sL += pL; sR += pR;
+          }
+          lVal = Math.tanh((sL / freqs.length) * 1.8) * env * 0.75;
+          rVal = Math.tanh((sR / freqs.length) * 1.8) * env * 0.75;
+        } else if (kind === 'DROID_ACID') {
+          const stepIdx = Math.floor((t / dur) * 16);
+          const st = ((t / dur) * 16) % 1;
+          const notes = [55, 55, 110, 65.4, 82.4, 55, 110, 98, 55, 123.5, 110, 82.4, 55, 65.4, 110, 73.4];
+          const f = notes[stepIdx % 16];
+          const sw = ((t * f) % 1) * 2 - 1;
+          const sweep = 0.5 + 0.5 * Math.sin(2 * Math.PI * t / dur * 2 + st * 4.5);
+          const env = Math.exp(-st * 2.8);
+          const sig = Math.tanh((sw * (0.45 + sweep * 0.85)) + Math.sin(2 * Math.PI * f * (3 + sweep * 5) * t) * 0.45 * sweep) * env * 0.58;
+          lVal = sig; rVal = sig * (0.85 + 0.15 * Math.sin(t * 7));
+        } else if (kind === 'TECHHOUSE') {
+          const beatT = t % (dur / 4);
+          const halfT = (t + dur / 8) % (dur / 4);
+          const step16 = Math.floor((t / dur) * 16);
+          const kick = Math.sin(2 * Math.PI * (46 * beatT + 14 * (1 - Math.exp(-26 * beatT)))) * Math.exp(-11 * beatT) * 0.82;
+          const hat = (((Math.sin(i * 12.9898) * 43758.5453) % 1) * 2 - 1) * Math.exp(-34 * halfT) * 0.28;
+          const bass = (step16 % 4 !== 0) ? Math.sin(2 * Math.PI * (step16 === 14 ? 65.4 : 55) * t) * Math.exp(-((t % (dur / 16)) * 18)) * 0.44 : 0;
+          lVal = Math.tanh(kick + bass + hat * 0.9);
+          rVal = Math.tanh(kick + bass + hat * 1.1);
+        }
+        L[i] = lVal; R[i] = rVal;
+      }
+      return buf;
+    }
+
+    function drawClipSlotWave(slot) {
+      if (!slot || !slot.waveCvs) return;
+      const cvs = slot.waveCvs, ctxW = cvs.getContext('2d');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(60, cvs.clientWidth || 96), h = Math.max(18, cvs.clientHeight || 34);
+      if (cvs.width !== Math.round(w * dpr) || cvs.height !== Math.round(h * dpr)) {
+        cvs.width = Math.round(w * dpr); cvs.height = Math.round(h * dpr);
+      }
+      ctxW.save(); ctxW.setTransform(dpr, 0, 0, dpr, 0, 0); ctxW.clearRect(0, 0, w, h);
+      const mid = h * 0.5;
+      if (slot.spectral && slot.spectral.bins > 0) {
+        const { bins, low, mid: midArr, high } = slot.spectral;
+        const colW = Math.max(1.2, w / bins), half = h * 0.45;
+        for (let i = 0; i < bins; i++) {
+          const x = (i / bins) * w;
+          const lH = low[i] * half, mH = midArr[i] * half * 0.85, hH = high[i] * half * 0.6;
+          ctxW.fillStyle = '#2563eb'; ctxW.fillRect(x, mid - lH, colW, lH * 2);
+          ctxW.fillStyle = slot.id % 2 === 0 ? '#22d3ee' : '#34d399';
+          ctxW.fillRect(x, mid - mH, colW, mH * 2);
+          if (hH > 0.8) { ctxW.fillStyle = '#f43f5e'; ctxW.fillRect(x, mid - hH, colW, hH * 2); }
+        }
+      } else {
+        ctxW.strokeStyle = 'rgba(148,163,184,0.22)'; ctxW.lineWidth = 1;
+        ctxW.beginPath(); ctxW.moveTo(0, mid); ctxW.lineTo(w, mid); ctxW.stroke();
+      }
+      if (slot.isPlaying && slot.audioBuffer && state.audioCtx) {
+        const dDeck = decks[state.synthDeckId] || decks.A;
+        const effBpm = Math.max(50, dDeck.syncToMaster ? getMasterBpm() : dDeck.bpm);
+        const rate = (slot.loop && slot.baseBpm) ? (effBpm / slot.baseBpm) : 1.0;
+        const elapsed = Math.max(0, (state.audioCtx.currentTime - slot.playStartTime) * rate);
+        const frac = (elapsed % Math.max(0.05, slot.audioBuffer.duration)) / Math.max(0.05, slot.audioBuffer.duration);
+        const px = frac * w;
+        ctxW.strokeStyle = '#ffbe2e'; ctxW.lineWidth = 1.6;
+        ctxW.beginPath(); ctxW.moveTo(px, 0); ctxW.lineTo(px, h); ctxW.stroke();
+      }
+      ctxW.restore();
+    }
+
+    function drawClipBayAllWaves() {
+      for (const sl of clipSlots) drawClipSlotWave(sl);
+    }
+
+    function ensureClipDeckReady() {
+      const ctxA = ensureAudioCtx();
+      if (!ctxA) return;
+      for (const sl of clipSlots) {
+        if (!sl.audioBuffer && sl.starter) {
+          sl.audioBuffer = buildStarterClipBuffer(ctxA, sl.starter);
+          sl.spectral = extractSpectralBins(sl.audioBuffer, 110);
+        }
+      }
+      drawClipBayAllWaves();
+    }
+
+    function stopClipSlot(slot) {
+      slot.queued = false;
+      slot.isPlaying = false;
+      if (slot.sourceNode) {
+        try { slot.sourceNode.onended = null; slot.sourceNode.stop(); } catch (_e) {}
+        try { slot.sourceNode.disconnect(); } catch (_e) {}
+        slot.sourceNode = null;
+      }
+      if (slot.el) slot.el.classList.remove('playing');
+      if (slot.playBtn) { slot.playBtn.classList.remove('playing', 'queued'); slot.playBtn.textContent = '▶'; }
+      drawClipSlotWave(slot);
+    }
+
+    function startClipSlotNow(slot) {
+      const ctxA = ensureAudioCtx();
+      if (!ctxA) return;
+      if (!slot.audioBuffer && slot.starter) {
+        slot.audioBuffer = buildStarterClipBuffer(ctxA, slot.starter);
+        slot.spectral = extractSpectralBins(slot.audioBuffer, 110);
+      }
+      if (!slot.audioBuffer) return;
+      stopClipSlot(slot);
+      const dsp = ensureClipSlotDsp(slot);
+      applyClipSlotParams(slot);
+      const src = ctxA.createBufferSource();
+      src.buffer = slot.audioBuffer;
+      src.loop = Boolean(slot.loop);
+      const dDeck = decks[state.synthDeckId] || decks.A;
+      const effBpm = Math.max(50, dDeck.syncToMaster ? getMasterBpm() : dDeck.bpm);
+      if (slot.loop && slot.baseBpm) {
+        src.playbackRate.value = Math.max(0.5, Math.min(2.0, effBpm / slot.baseBpm));
+      }
+      src.connect(dsp.lpf);
+      src.onended = () => {
+        if (!slot.loop && slot.sourceNode === src) {
+          slot.isPlaying = false; slot.sourceNode = null;
+          if (slot.el) slot.el.classList.remove('playing');
+          if (slot.playBtn) { slot.playBtn.classList.remove('playing', 'queued'); slot.playBtn.textContent = '▶'; }
+          drawClipSlotWave(slot);
+        }
+      };
+      slot.playStartTime = ctxA.currentTime;
+      src.start(ctxA.currentTime);
+      slot.sourceNode = src;
+      slot.isPlaying = true;
+      slot.queued = false;
+      if (slot.el) slot.el.classList.add('playing');
+      if (slot.playBtn) { slot.playBtn.classList.remove('queued'); slot.playBtn.classList.add('playing'); slot.playBtn.textContent = '■'; }
+    }
+
+    function triggerClipSlot(slot) {
+      ensureAudioCtx();
+      if (slot.isPlaying || slot.queued) {
+        stopClipSlot(slot);
+        return;
+      }
+      if (!slot.audioBuffer && !slot.starter) return;
+      const masterDeck = decks[state.onAirDeck] || decks.A;
+      if (state.clipQuant !== 'FREE' && masterDeck.isPlaying) {
+        slot.queued = true;
+        if (slot.playBtn) { slot.playBtn.classList.add('queued'); slot.playBtn.textContent = '•'; }
+        return;
+      }
+      startClipSlotNow(slot);
+    }
+
+    async function loadAudioFileIntoClipSlot(slot, file) {
+      if (!file) return;
+      try {
+        const ctxA = ensureAudioCtx();
+        if (!ctxA) return;
+        const decoded = await ctxA.decodeAudioData(await file.arrayBuffer());
+        stopClipSlot(slot);
+        slot.audioBuffer = decoded;
+        slot.spectral = extractSpectralBins(decoded, 110);
+        slot.baseBpm = decoded.duration >= 1.2 ? estimateAudioBpm(decoded) : null;
+        slot.name = file.name.replace(/\.[^.]+$/, '').slice(0, 14).toUpperCase();
+        if (slot.nameEl) slot.nameEl.textContent = slot.name;
+        drawClipSlotWave(slot);
+      } catch (_e) {}
+    }
+
+    createRotaryKnob($cb('cb-master-knob'), 'VOL', { size: 20, silver: true, role: 'gold', unipolar: true, defaultValue: state.clipMasterVol, onChange: (v) => { state.clipMasterVol = v; applyClipRoute(); } });
+
+    clipFileInput.addEventListener('change', (e) => {
+      if (pendingClipSlot && e.target.files && e.target.files[0]) loadAudioFileIntoClipSlot(pendingClipSlot, e.target.files[0]);
+      pendingClipSlot = null; clipFileInput.value = '';
+    });
+
+    const upperGrid = $cb('cb-upper-grid'), lowerGrid = $cb('cb-lower-grid');
+    for (const slot of clipSlots) {
+      const card = document.createElement('div');
+      card.className = 'cb-slot';
+      const isLower = slot.row === 'lower';
+      card.innerHTML = `
+        <div class="cb-slot-head">
+          <span class="cb-slot-name" title="Click to load WAV/MP3 or Drop audio onto pad">${slot.name}</span>
+          ${isLower ? `<button class="cb-rec-btn" title="Capture 4 bars of live 303 + Twist + 909 into this slot">REC 4B</button>` : ''}
+          <button class="cb-loop-btn ${slot.loop ? 'on' : ''}" title="Toggle Loop / 1-Shot">↻</button>
+        </div>
+        <canvas class="cb-wave"></canvas>
+        <div class="cb-mixer-row">
+          <button class="cb-play" title="Trigger / Stop Clip">▶</button>
+          <span class="cb-pot-vol"></span>
+          ${!isLower ? '<span class="cb-pot-flt"></span>' : ''}
+          <div class="cb-vu-rail"></div>
+        </div>
+      `;
+      (isLower ? lowerGrid : upperGrid).appendChild(card);
+      slot.el = card;
+      slot.nameEl = card.querySelector('.cb-slot-name');
+      slot.waveCvs = card.querySelector('.cb-wave');
+      slot.loopBtn = card.querySelector('.cb-loop-btn');
+      slot.playBtn = card.querySelector('.cb-play');
+      slot.recBtn = card.querySelector('.cb-rec-btn');
+      const vuRail = card.querySelector('.cb-vu-rail');
+      for (let k = 0; k < 6; k++) {
+        const seg = document.createElement('span');
+        seg.className = 'cb-vu-seg';
+        vuRail.appendChild(seg);
+        slot.vuSegs.push(seg);
+      }
+      createRotaryKnob(card.querySelector('.cb-pot-vol'), 'VOL', { size: 19, silver: false, role: 'b', unipolar: true, defaultValue: slot.vol, onChange: (v) => { slot.vol = v; applyClipSlotParams(slot); } });
+      if (!isLower) {
+        createRotaryKnob(card.querySelector('.cb-pot-flt'), 'FLT', { size: 19, silver: false, role: 'gold', unipolar: false, defaultValue: slot.filter, onChange: (v) => { slot.filter = v; applyClipSlotParams(slot); } });
+      }
+      slot.playBtn.addEventListener('click', () => triggerClipSlot(slot));
+      slot.waveCvs.addEventListener('click', () => triggerClipSlot(slot));
+      slot.loopBtn.addEventListener('click', () => {
+        slot.loop = !slot.loop;
+        slot.loopBtn.classList.toggle('on', slot.loop);
+        if (slot.sourceNode) slot.sourceNode.loop = slot.loop;
+      });
+      slot.nameEl.addEventListener('click', () => { ensureAudioCtx(); pendingClipSlot = slot; clipFileInput.click(); });
+      if (slot.recBtn) {
+        slot.recBtn.addEventListener('click', () => render303FourBarCapture(slot));
+      }
+      card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('drag-over'); });
+      card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+      card.addEventListener('drop', (e) => {
+        e.preventDefault(); card.classList.remove('drag-over');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) loadAudioFileIntoClipSlot(slot, e.dataTransfer.files[0]);
+      });
+    }
+
+    function schedule909HitAt(ctxA, destNode, noiseBuf, kind, now, d9Snap) {
+      if (!ctxA || !destNode) return;
+      const d9 = d9Snap || {};
+      const kickTune = typeof d9.kickTune === 'number' ? d9.kickTune : 0.5;
+      const kickDecay = typeof d9.kickDecay === 'number' ? d9.kickDecay : 0.5;
+      const snareSnap = typeof d9.snareSnap === 'number' ? d9.snareSnap : 0.58;
+      const hatDecay = typeof d9.hatDecay === 'number' ? d9.hatDecay : 0.45;
+      if (kind === 'KICK') {
+        const osc = ctxA.createOscillator(), env = ctxA.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(115 + kickTune * 75, now);
+        osc.frequency.exponentialRampToValueAtTime(38 + kickTune * 18, now + 0.11);
+        const kDur = 0.14 + kickDecay * 0.24;
+        env.gain.setValueAtTime(0.60, now);
+        env.gain.exponentialRampToValueAtTime(0.001, now + kDur);
+        osc.connect(env); env.connect(destNode);
+        osc.start(now); osc.stop(now + kDur + 0.03);
+      } else if (kind === 'CLAP' && noiseBuf) {
+        const src = ctxA.createBufferSource(); src.buffer = noiseBuf;
+        const bp = ctxA.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1150; bp.Q.value = 1.4;
+        const env = ctxA.createGain();
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.setValueAtTime(0.34, now + 0.002); env.gain.exponentialRampToValueAtTime(0.05, now + 0.012);
+        env.gain.setValueAtTime(0.30, now + 0.014); env.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        src.connect(bp); bp.connect(env); env.connect(destNode);
+        src.start(now); src.stop(now + 0.19);
+      } else if ((kind === 'CH' || kind === 'OH') && noiseBuf) {
+        const src = ctxA.createBufferSource(); src.buffer = noiseBuf;
+        const hp = ctxA.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7200;
+        const env = ctxA.createGain();
+        const dur = kind === 'OH' ? (0.07 + hatDecay * 0.18) : (0.025 + hatDecay * 0.045);
+        env.gain.setValueAtTime(kind === 'OH' ? 0.15 : 0.09, now);
+        env.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(hp); hp.connect(env); env.connect(destNode);
+        src.start(now); src.stop(now + dur + 0.02);
+      } else if (kind === 'SNARE' && noiseBuf) {
+        const body = ctxA.createOscillator(), bEnv = ctxA.createGain();
+        body.type = 'triangle';
+        body.frequency.setValueAtTime(185, now);
+        body.frequency.exponentialRampToValueAtTime(112, now + 0.08);
+        bEnv.gain.setValueAtTime(0.24, now);
+        bEnv.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+        body.connect(bEnv); bEnv.connect(destNode);
+        body.start(now); body.stop(now + 0.12);
+        const src = ctxA.createBufferSource(); src.buffer = noiseBuf;
+        const bp = ctxA.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800 + snareSnap * 900; bp.Q.value = 1.0;
+        const nEnv = ctxA.createGain();
+        nEnv.gain.setValueAtTime(0.10 + snareSnap * 0.24, now);
+        nEnv.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        src.connect(bp); bp.connect(nEnv); nEnv.connect(destNode);
+        src.start(now); src.stop(now + 0.13);
+      } else if (kind === 'CRASH' && noiseBuf) {
+        const src = ctxA.createBufferSource(); src.buffer = noiseBuf;
+        const hp = ctxA.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3900;
+        const env = ctxA.createGain();
+        env.gain.setValueAtTime(0.28, now);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+        src.connect(hp); hp.connect(env); env.connect(destNode);
+        src.start(now); src.stop(now + 0.47);
+      }
+    }
+
+    async function render303FourBarCapture(slot) {
+      if (!slot || slot.isRecording) return;
+      const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!OAC) return;
+      const ctxA = ensureAudioCtx();
+      const sDeck = decks[state.synthDeckId] || decks.A;
+      const effBpm = Math.max(50, sDeck.syncToMaster ? getMasterBpm() : sDeck.bpm);
+      const sr = (ctxA && ctxA.sampleRate) || 44100;
+      const stepSec = 15.0 / effBpm; // 16th-note duration
+      const durSec = stepSec * 64;
+      const totalSamples = Math.max(1024, Math.floor(durSec * sr));
+
+      slot.isRecording = true;
+      if (slot.recBtn) slot.recBtn.textContent = '...';
+      try {
+        const off = new OAC(2, totalSamples, sr);
+        const nLen = Math.floor(sr * 0.48);
+        const nBuf = off.createBuffer(1, nLen, sr);
+        const nCh = nBuf.getChannelData(0);
+        for (let i = 0; i < nLen; i++) nCh[i] = Math.random() * 2 - 1;
+
+        const s3 = state.synth303;
+        const acidBus = off.createGain();
+        acidBus.gain.value = s3.volume * 1.35;
+        acidBus.connect(off.destination);
+        const drumBus = off.createGain();
+        drumBus.gain.value = 0.88;
+        drumBus.connect(off.destination);
+
+        const gv = build303AudioGraph(off, acidBus, drumBus, effBpm);
+        gv.osc.start(0); gv.osc.stop(durSec);
+        gv.subOsc.start(0); gv.subOsc.stop(durSec);
+        gv.lfoOsc.start(0); gv.lfoOsc.stop(durSec);
+
+        const startBar = Math.max(0, state.midiBarStart || 0);
+        const div = s3.timeDiv || 1;
+        const timeStretch = div === 4 ? 1.85 : (div === 2 ? 1.38 : 1.0);
+        const twistPreset = TB303_TWIST_BANK[s3.twistIdx];
+        let lastCapCue = null;
+
+        for (let g = 0; g < 64; g++) {
+          const t = g * stepSec;
+          const drumBar = startBar + Math.floor(g / 16);
+          const drumStep = g % 16;
+          const cue = findCueAtBeat(sDeck, drumBar, Math.floor(drumStep / 4));
+          const enteringCue = cue && cue !== lastCapCue;
+          if (cue) lastCapCue = cue;
+
+          forEach909StepHit(drumStep, cue, enteringCue, (kind) => {
+            schedule909HitAt(off, gv.drumSum, nBuf, kind, t, state.drum909);
+          });
+
+          if (g % div !== 0) continue;
+          const aIdx = Math.floor(g / div);
+          const barIdx = startBar + Math.floor(aIdx / 16);
+          const step = aIdx % 16;
+          const clip = sDeck.midiClips && sDeck.midiClips[barIdx];
+          const cutArr = sDeck.midiCutEnv && sDeck.midiCutEnv[barIdx];
+          const cutOvr = cutArr && typeof cutArr[step] === 'number' ? cutArr[step] : null;
+          const st = (clip && clip.muted) ? null : ((clip && clip.steps && clip.steps[step]) || active303Steps[step]);
+
+          let snapCut = s3.cutoff, snapReso = s3.reso, snapEnv = s3.envMod, snapDec = s3.decay, snapAcc = s3.accent;
+          const intensity = cue ? (cue.intensity || 10) : 10;
+          const phrase = cue ? cue.phrase : 'VERSE';
+          if (twistPreset && typeof twistPreset.fn === 'function') {
+            const tv = twistPreset.fn(barIdx * 4 + step * 0.25, Math.max(0, Math.min(1, (intensity - 1) / 19)), phrase);
+            if (tv) {
+              if (typeof tv.cutoff === 'number' && !s3.twistManualLocks.cutoff) snapCut = tv.cutoff;
+              if (typeof tv.reso === 'number' && !s3.twistManualLocks.reso) snapReso = tv.reso;
+              if (typeof tv.envMod === 'number' && !s3.twistManualLocks.envMod) snapEnv = tv.envMod;
+              if (typeof tv.decay === 'number' && !s3.twistManualLocks.decay) snapDec = tv.decay;
+              if (typeof tv.accent === 'number' && !s3.twistManualLocks.accent) snapAcc = tv.accent;
+            }
+          }
+
+          if (!st || st.n < 0) {
+            gv.vca.gain.setTargetAtTime(0.0001, t, 0.015);
+            gv.lastHadSlide = false;
+            continue;
+          }
+          schedule303StepOnVoice(gv, s3, {
+            now: t,
+            midiNote: 33 + st.n,
+            isAcc: Boolean(st.acc || s3.forceAccent),
+            hasSlide: Boolean(st.sld || s3.forceSlide),
+            effCut: typeof cutOvr === 'number' ? Math.max(0, Math.min(1, cutOvr)) : snapCut,
+            intensityFactor: 0.72 + (intensity / 20) * 0.56,
+            reso: snapReso,
+            envMod: snapEnv,
+            accent: snapAcc,
+            decSec: (0.08 + snapDec * 0.65) * timeStretch,
+            cancelExisting: false,
+            useExpRelease: false
+          });
+        }
+
+        const rendered = await off.startRendering();
+        stopClipSlot(slot);
+        slot.audioBuffer = rendered;
+        slot.spectral = extractSpectralBins(rendered, 110);
+        slot.baseBpm = effBpm;
+        slot.loop = true;
+        if (slot.loopBtn) slot.loopBtn.classList.add('on');
+        const patName = TB303_PATTERN_BANK[s3.patternIdx] ? TB303_PATTERN_BANK[s3.patternIdx].name.slice(3, 12) : 'ACID 4B';
+        slot.name = `303 ${patName}`;
+        if (slot.nameEl) slot.nameEl.textContent = slot.name;
+        drawClipSlotWave(slot);
+      } catch (_e) {}
+      slot.isRecording = false;
+      if (slot.recBtn) slot.recBtn.textContent = 'REC 4B';
+    }
+
+    function renderClipDeckFrame() {
+      const masterDeck = decks[state.onAirDeck] || decks.A;
+      if (masterDeck.isPlaying) {
+        const bp = Math.max(0, secToBeatPos(masterDeck, getDeckPlaybackSec(masterDeck)));
+        const beatAbs = Math.floor(bp), barAbs = Math.floor(beatAbs / 4);
+        const beatTick = beatAbs !== state.lastClipBeatAbs;
+        const barTick = barAbs !== state.lastClipBarAbs;
+        if (beatTick) state.lastClipBeatAbs = beatAbs;
+        if (barTick) state.lastClipBarAbs = barAbs;
+        for (const sl of clipSlots) {
+          if (!sl.queued) continue;
+          if ((state.clipQuant === 'BEAT' && beatTick) || (state.clipQuant === 'BAR' && barTick) || state.clipQuant === 'FREE') {
+            startClipSlotNow(sl);
+          }
+        }
+      }
+      let maxClipVu = 0;
+      for (const sl of clipSlots) {
+        if (sl.isPlaying && state.isOpen && state.clipDeckOpen) {
+          drawClipSlotWave(sl);
+        }
+        let target = 0;
+        if (sl.isPlaying && sl.dsp && sl.dsp.analyser && !state.muted) {
+          sl.dsp.analyser.getByteTimeDomainData(sl.dsp.vuBytes);
+          let peak = 0;
+          for (let i = 0; i < sl.dsp.vuBytes.length; i++) {
+            const v = Math.abs((sl.dsp.vuBytes[i] - 128) / 128);
+            if (v > peak) peak = v;
+          }
+          target = Math.min(1, peak * 1.45);
+        }
+        sl.vuSmooth += (target - sl.vuSmooth) * (target > sl.vuSmooth ? 0.6 : 0.24);
+        if (sl.vuSmooth < 0.01) sl.vuSmooth = 0;
+        if (sl.isPlaying && sl.vuSmooth > maxClipVu) maxClipVu = sl.vuSmooth;
+        if (!state.isOpen || !state.clipDeckOpen) continue;
+        const lit = Math.round(sl.vuSmooth * 6);
+        if (lit !== sl.lastVuLit) {
+          sl.lastVuLit = lit;
+          for (let k = 0; k < 6; k++) {
+            if (!sl.vuSegs[k]) continue;
+            sl.vuSegs[k].style.background = k < lit ? (k >= 5 ? '#ef4444' : (k >= 3 ? '#f59e0b' : '#22c55e')) : '#192130';
+          }
+        }
+      }
+      state.fxEnv.clipVu = maxClipVu;
+    }
 
     const knob303Row = $3('tb303-knobs');
     const lockTwistKnob = (k) => { if (state.synth303.twistIdx > 0) state.synth303.twistManualLocks[k] = true; };
@@ -1507,22 +2429,52 @@
       }
     }
 
-    let cachedDeckRect = null, cachedMixerRect = null, cached303Rect = null, cachedMidiRect = null;
+    let cachedDeckRect = null, cachedMixerRect = null, cached303Rect = null, cachedMidiRect = null, cachedClipRect = null, cached909Rect = null;
     function updateOverlayRectCache() {
       if (!state.isOpen) {
-        cachedDeckRect = null; cachedMixerRect = null; cached303Rect = null; cachedMidiRect = null;
+        cachedDeckRect = null; cachedMixerRect = null; cached303Rect = null; cachedMidiRect = null; cachedClipRect = null; cached909Rect = null;
         frameEl.classList.remove('open');
         tb303El.classList.remove('open');
         midiRackEl.classList.remove('open');
+        clipRackEl.classList.remove('open');
+        tr909El.classList.remove('open');
         return;
       }
       cachedDeckRect = deckEl.getBoundingClientRect();
+      const desiredBottomTop = cachedDeckRect
+        ? Math.max(40, Math.min(Math.round(cachedDeckRect.top), window.innerHeight - 318))
+        : Math.round(Math.min(window.innerHeight * 0.5, window.innerHeight - 348));
+      if (state.djMode && cachedDeckRect) {
+        mixerEl.style.top = `${desiredBottomTop}px`;
+      } else {
+        mixerEl.style.top = '';
+      }
       cachedMixerRect = state.djMode ? mixerEl.getBoundingClientRect() : null;
       frameEl.classList.toggle('open', Boolean(state.djMode));
       tb303El.classList.toggle('open', Boolean(state.synth303Open));
       tb303El.classList.toggle('big', Boolean(state.synthLarge));
       midiRackEl.classList.toggle('open', Boolean(state.midiStripOpen));
       midiRackEl.classList.toggle('big', Boolean(state.synthLarge));
+      clipRackEl.classList.toggle('open', Boolean(state.clipDeckOpen));
+      if (state.clipDeckOpen && cachedDeckRect) {
+        clipRackEl.style.top = `${desiredBottomTop}px`;
+        clipRackEl.style.bottom = '8px';
+        cachedClipRect = clipRackEl.getBoundingClientRect();
+      } else {
+        clipRackEl.style.top = '';
+        cachedClipRect = null;
+      }
+      tr909El.classList.toggle('open', Boolean(state.tr909Open));
+      tr909El.classList.toggle('big', Boolean(state.tr909Large));
+      if (state.tr909Open) {
+        const n9AnchorTop = (state.clipDeckOpen && cachedClipRect)
+          ? Math.round(cachedClipRect.top)
+          : (state.djMode && cachedMixerRect ? Math.round(cachedMixerRect.top) : (cachedDeckRect ? Math.round(cachedDeckRect.top) : window.innerHeight - 350));
+        tr909El.style.bottom = `${Math.max(10, Math.round(window.innerHeight - n9AnchorTop + 8))}px`;
+        cached909Rect = tr909El.getBoundingClientRect();
+      } else {
+        cached909Rect = null;
+      }
       if (state.synth303Open && cachedDeckRect) {
         const deckTop = Math.round(cachedDeckRect.top);
         const mixerTop = cachedMixerRect
@@ -1646,9 +2598,11 @@
         const liveDeck = decks[state.onAirDeck];
         liveDeck.lastTriggeredCueKey = null;
         if (callbacks.onCueMapChanged) callbacks.onCueMapChanged(buildExportPayload(liveDeck));
-        const curBeat = Math.max(0, secToBeatPos(liveDeck, getDeckPlaybackSec(liveDeck)));
-        const cue = findCueAtBeat(liveDeck, Math.floor(curBeat / 4), Math.floor(curBeat) % 4);
-        if (cue && callbacks.onPreviewCue) callbacks.onPreviewCue(cue, liveDeck);
+        if (!liveDeck.isPlaying) {
+          const curBeat = Math.max(0, secToBeatPos(liveDeck, getDeckPlaybackSec(liveDeck)));
+          const cue = findCueAtBeat(liveDeck, Math.floor(curBeat / 4), Math.floor(curBeat) % 4);
+          if (cue && callbacks.onPreviewCue) callbacks.onPreviewCue(cue, liveDeck);
+        }
         renderAllUI();
       }
     }
@@ -1951,6 +2905,13 @@
       decks.A.midiDirty = true; decks.B.midiDirty = true;
     }
 
+    const TB303_ENV_SHAPES = {
+      BUTTER: { atk: 0.011, tau: 0.33, pole2Mul: 0.84, pole2Lag: 0.004, bounce: false },
+      SNAP:   { atk: 0.002, tau: 0.22, pole2Mul: 0.96, pole2Lag: 0.000, bounce: false },
+      SWELL:  { atk: 0.038, tau: 0.44, pole2Mul: 0.80, pole2Lag: 0.007, bounce: false },
+      WOW:    { atk: 0.018, tau: 0.40, pole2Mul: 0.76, pole2Lag: 0.006, bounce: true }
+    };
+
     function create24DbChokeStage(ctxA, initVal, destNode) {
       const input = ctxA.createGain(); input.gain.value = 1.0;
       const v = Math.max(0, Math.min(1, initVal));
@@ -1972,6 +2933,199 @@
       setParam(stage.choke.gain, choke, 0.014);
     }
 
+    function build303AudioGraph(ctxA, acidDest, drumDest, effBpm) {
+      const s3 = state.synth303;
+      const drv = s3.chaosRoll ? Math.min(1.0, s3.overdrive + 0.35) : s3.overdrive;
+      const makeShaper = (fn) => {
+        const ws = ctxA.createWaveShaper();
+        const curve = new Float32Array(256);
+        for (let i = 0; i < 256; i++) curve[i] = fn((i * 2) / 255 - 1);
+        ws.curve = curve;
+        return ws;
+      };
+
+      const osc = ctxA.createOscillator();
+      osc.type = s3.wave;
+      osc.frequency.value = 55;
+      const subOsc = ctxA.createOscillator();
+      subOsc.type = 'square';
+      subOsc.frequency.value = 27.5;
+      const subGain = ctxA.createGain();
+      subGain.gain.value = s3.subOn ? 0.42 : 0.0;
+
+      // Stage 1: Devil Fish pre-VCF overdrive + Cutoff LFO into 24dB/oct dual-pole resonant lowpass
+      const preDrive = ctxA.createGain(); preDrive.gain.value = 1.0 + drv * 2.4;
+      const preClip = makeShaper((x) => Math.tanh(x * 1.35));
+      const vcf1 = ctxA.createBiquadFilter(); vcf1.type = 'lowpass'; vcf1.frequency.value = 420; vcf1.Q.value = 6;
+      const vcf2 = ctxA.createBiquadFilter(); vcf2.type = 'lowpass'; vcf2.frequency.value = 420; vcf2.Q.value = 4;
+      const lfoOsc = ctxA.createOscillator(); lfoOsc.type = 'sine';
+      const lfoGain = ctxA.createGain();
+      if (s3.lfoDiv !== 'OFF') {
+        const lfoDivBeats = s3.lfoDiv === '2B' ? 8.0 : (s3.lfoDiv === '1/8' ? 0.5 : 1.0);
+        lfoOsc.frequency.value = effBpm / (60.0 * lfoDivBeats);
+        lfoGain.gain.value = 160 + s3.cutoff * 620;
+      } else {
+        lfoOsc.frequency.value = 1.0;
+        lfoGain.gain.value = 0;
+      }
+      lfoOsc.connect(lfoGain); lfoGain.connect(vcf1.frequency); lfoGain.connect(vcf2.frequency);
+
+      // Stage 2: Boss DS-1 style asymmetric diode clipping + tone rolloff -> VCA
+      const distPreGain = ctxA.createGain(); distPreGain.gain.value = 1.0 + drv * 7.2;
+      const postDist = makeShaper((x) => Math.tanh(x * 1.8 + 0.14 * x * x));
+      const distPostComp = ctxA.createGain(); distPostComp.gain.value = 1.0 / (1.0 + drv * 1.35);
+      const toneLP = ctxA.createBiquadFilter(); toneLP.type = 'lowpass'; toneLP.frequency.value = 8400 - drv * 5000;
+      const vca = ctxA.createGain(); vca.gain.value = 0.0001;
+
+      // Stage 4: Dedicated 24dB/oct Sub-Zero Master LPF Choke Stages (independent for 303+Delay & 909 Drums)
+      const acidStage = create24DbChokeStage(ctxA, s3.lpfMaster, acidDest);
+      const drumMasterGain = ctxA.createGain();
+      drumMasterGain.gain.value = state.drum909.volume * 1.15;
+      drumMasterGain.connect(drumDest);
+      const drumStage = create24DbChokeStage(ctxA, s3.drumLpf, drumMasterGain);
+      const acidSum = acidStage.input;
+
+      osc.connect(preDrive);
+      subOsc.connect(subGain); subGain.connect(preDrive);
+      preDrive.connect(preClip);
+      preClip.connect(vcf1); vcf1.connect(vcf2);
+      vcf2.connect(distPreGain); distPreGain.connect(postDist);
+      postDist.connect(distPostComp); distPostComp.connect(toneLP); toneLP.connect(vca);
+      vca.connect(acidSum);
+
+      // Stage 3: True Stereo Ping-Pong BBD Acid Delay (L -> R -> Fdbk -> L) with warm lowpass + limiter
+      const beatMul = s3.delayDiv === '1/16' ? 0.25 : (s3.delayDiv === '1/8' ? 0.5 : 0.75);
+      const dlyTime = Math.min(1.4, Math.max(0.05, (60.0 / effBpm) * beatMul));
+      const delaySend = ctxA.createGain(); delaySend.gain.value = s3.delayMix * 0.76;
+      const delayL = ctxA.createDelay(1.6); delayL.delayTime.value = dlyTime;
+      const delayR = ctxA.createDelay(1.6); delayR.delayTime.value = dlyTime;
+      const bbdL = ctxA.createBiquadFilter(); bbdL.type = 'lowpass'; bbdL.frequency.value = 2250; bbdL.Q.value = 0.7;
+      const bbdR = ctxA.createBiquadFilter(); bbdR.type = 'lowpass'; bbdR.frequency.value = 2050; bbdR.Q.value = 0.7;
+      const clipL = makeShaper((x) => Math.tanh(x * 1.4));
+      const clipR = makeShaper((x) => Math.tanh(x * 1.4));
+      const delayFdbk = ctxA.createGain(); delayFdbk.gain.value = Math.min(0.86, s3.feedback * 0.86);
+
+      vca.connect(delaySend);
+      delaySend.connect(delayL);
+      delayL.connect(bbdL); bbdL.connect(clipL);
+      clipL.connect(delayR);
+      delayR.connect(bbdR); bbdR.connect(clipR);
+      clipR.connect(delayFdbk); delayFdbk.connect(delayL);
+
+      if (typeof ctxA.createStereoPanner === 'function') {
+        const panL = ctxA.createStereoPanner(); panL.pan.value = -0.68;
+        const panR = ctxA.createStereoPanner(); panR.pan.value = 0.68;
+        clipL.connect(panL); panL.connect(acidSum);
+        clipR.connect(panR); panR.connect(acidSum);
+      } else {
+        clipL.connect(acidSum);
+        clipR.connect(acidSum);
+      }
+
+      return {
+        osc, subOsc, subGain, preDrive, preClip, vcf1, vcf2, lfoOsc, lfoGain,
+        distPreGain, postDist, distPostComp, toneLP, vca,
+        acidStage, drumStage, drumMasterGain, drumSum: drumStage.input,
+        delaySend, delayL, delayR, delayFdbk,
+        lastHadSlide: false, lastFreq: 55
+      };
+    }
+
+    function schedule303StepOnVoice(v, s3, params) {
+      const now = params.now;
+      const tuneSemi = (s3.tuning - 0.5) * 24 + s3.rootOffset;
+      const freq = Math.max(24, Math.min(2200, 440 * Math.pow(2, (params.midiNote + tuneSemi - 69) / 12)));
+      const baseCut = 26 * Math.pow(3600 / 26, params.effCut) * (params.intensityFactor || 1.0);
+      const qVal = 1.2 + params.reso * (15.5 + s3.feedback * 9.5);
+      const isAcc = Boolean(params.isAcc);
+      const hasSlide = Boolean(params.hasSlide);
+      const accAmt = isAcc ? (0.4 + params.accent * 1.15) : 0;
+      const peakCut = Math.min(12500, baseCut * (1 + params.envMod * 4.2 + accAmt * 2.1));
+      const decSec = params.decSec;
+
+      if (params.cancelExisting) {
+        v.osc.frequency.cancelScheduledValues(now);
+        v.subOsc.frequency.cancelScheduledValues(now);
+      }
+      if (v.lastHadSlide) {
+        const startFreq = params.cancelExisting ? Math.max(24, v.osc.frequency.value) : Math.max(24, v.lastFreq || 55);
+        v.osc.frequency.setValueAtTime(startFreq, now);
+        v.osc.frequency.exponentialRampToValueAtTime(freq, now + 0.055);
+        v.subOsc.frequency.setValueAtTime(Math.max(12, startFreq * 0.5), now);
+        v.subOsc.frequency.exponentialRampToValueAtTime(freq * 0.5, now + 0.055);
+      } else {
+        v.osc.frequency.setValueAtTime(freq, now);
+        v.subOsc.frequency.setValueAtTime(freq * 0.5, now);
+      }
+      v.lastFreq = freq;
+
+      v.vcf1.Q.setTargetAtTime(qVal * 0.74, now, 0.014);
+      v.vcf2.Q.setTargetAtTime(qVal * 0.56, now, 0.014);
+
+      const shp = TB303_ENV_SHAPES[s3.envMode] || TB303_ENV_SHAPES.BUTTER;
+      const effAtk = isAcc && shp.bounce ? shp.atk * 1.35 : shp.atk;
+      const poles = [
+        { flt: v.vcf1, mul: 1.0, lag: 0 },
+        { flt: v.vcf2, mul: shp.pole2Mul, lag: shp.pole2Lag }
+      ];
+      for (const p of poles) {
+        const tPeak = now + effAtk + p.lag;
+        const pTarget = Math.max(24, peakCut * p.mul);
+        const pBase = Math.max(20, baseCut);
+        if (params.cancelExisting) p.flt.frequency.cancelScheduledValues(now);
+        if (!v.lastHadSlide) {
+          const floorStart = params.cancelExisting ? Math.max(75, p.flt.frequency.value || pBase) : Math.max(24, pBase * 1.2);
+          p.flt.frequency.setValueAtTime(Math.min(pTarget, floorStart), now);
+          p.flt.frequency.linearRampToValueAtTime(pTarget, tPeak);
+        } else {
+          p.flt.frequency.setTargetAtTime(pTarget, now, Math.max(0.010, effAtk * 0.85));
+        }
+        if (shp.bounce && isAcc) {
+          const midHold = pBase + (pTarget - pBase) * 0.42;
+          p.flt.frequency.setTargetAtTime(midHold, tPeak, decSec * 0.18);
+          p.flt.frequency.setTargetAtTime(pBase, tPeak + decSec * 0.24, decSec * shp.tau);
+        } else {
+          p.flt.frequency.setTargetAtTime(pBase, tPeak, Math.max(0.035, decSec * shp.tau));
+        }
+      }
+
+      const ampPeak = isAcc ? 0.42 : 0.27;
+      if (params.cancelExisting) v.vca.gain.cancelScheduledValues(now);
+      if (!v.lastHadSlide) {
+        v.vca.gain.setValueAtTime(params.cancelExisting ? Math.max(0.0001, v.vca.gain.value) : 0.0001, now);
+        v.vca.gain.linearRampToValueAtTime(ampPeak, now + 0.006);
+      } else {
+        v.vca.gain.setTargetAtTime(ampPeak, now, 0.012);
+      }
+      if (!hasSlide) {
+        if (params.useExpRelease) {
+          v.vca.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.09, decSec * 0.95));
+        } else {
+          v.vca.gain.setTargetAtTime(0.0001, now + Math.max(0.04, decSec * 0.55), Math.max(0.025, decSec * 0.28));
+        }
+      }
+      v.lastHadSlide = hasSlide;
+    }
+
+    function forEach909StepHit(step, activeCue, enteringCue, onHit) {
+      if (!state.synthDrums) return;
+      const kickOff = Boolean(activeCue && activeCue.kickOff);
+      const clapOff = Boolean(activeCue && activeCue.clapOff);
+      const intensity = activeCue ? (activeCue.intensity || 10) : 10;
+      const phrase = activeCue ? activeCue.phrase : 'VERSE';
+      for (const r of TR909_ROWS) {
+        const k = r.id;
+        let hit = Boolean(active909Grid[k] && active909Grid[k][step]);
+        if (state.drumMode === 'CUE') {
+          if (k === 'KICK' && kickOff) hit = false;
+          else if (k === 'CLAP' && clapOff) hit = false;
+          else if (k === 'SNARE' && phrase === 'BUILD' && !clapOff && (step % 2 === 0 || intensity >= 13)) hit = true;
+          else if (k === 'CRASH' && enteringCue && phrase === 'DROP') hit = true;
+        }
+        if (hit) onHit(k);
+      }
+    }
+
     function update303FxParams() {
       const s3 = state.synth303;
       if (!state.audioCtx) return;
@@ -1991,6 +3145,7 @@
       setParam(v.toneLP.frequency, 8400 - drv * 5000, 0.02);
       apply24DbChoke(v.acidStage, s3.lpfMaster);
       apply24DbChoke(v.drumStage, s3.drumLpf);
+      if (v.drumMasterGain) setParam(v.drumMasterGain.gain, state.drum909.volume * 1.15, 0.015);
       setParam(v.delaySend.gain, s3.delayMix * 0.76, 0.015);
       setParam(v.delayL.delayTime, dlyTime, 0.035);
       setParam(v.delayR.delayTime, dlyTime, 0.035);
@@ -2025,92 +3180,19 @@
       } else if (s3.busDeckId !== deckRef.id) {
         try { s3.synthBus.disconnect(); } catch (_e) {}
         s3.synthBus.connect(deckRef.dsp.trimGain);
+        if (s3.voice && s3.voice.drumMasterGain) {
+          try { s3.voice.drumMasterGain.disconnect(); } catch (_e) {}
+          s3.voice.drumMasterGain.connect(deckRef.dsp.trimGain);
+        }
         s3.busDeckId = deckRef.id;
       }
       if (!s3.voice) {
-        const makeShaper = (fn) => {
-          const ws = ctxA.createWaveShaper();
-          const curve = new Float32Array(256);
-          for (let i = 0; i < 256; i++) curve[i] = fn((i * 2) / 255 - 1);
-          ws.curve = curve;
-          return ws;
-        };
-
-        const osc = ctxA.createOscillator();
-        osc.type = s3.wave;
-        osc.frequency.value = 55;
-        const subOsc = ctxA.createOscillator();
-        subOsc.type = 'square';
-        subOsc.frequency.value = 27.5;
-        const subGain = ctxA.createGain();
-        subGain.gain.value = s3.subOn ? 0.42 : 0.0;
-
-        // Stage 1: Devil Fish pre-VCF overdrive + Cutoff LFO into 24dB/oct dual-pole resonant lowpass
-        const preDrive = ctxA.createGain(); preDrive.gain.value = 1.0 + s3.overdrive * 2.4;
-        const preClip = makeShaper((x) => Math.tanh(x * 1.35));
-        const vcf1 = ctxA.createBiquadFilter(); vcf1.type = 'lowpass'; vcf1.frequency.value = 420; vcf1.Q.value = 6;
-        const vcf2 = ctxA.createBiquadFilter(); vcf2.type = 'lowpass'; vcf2.frequency.value = 420; vcf2.Q.value = 4;
-        const lfoOsc = ctxA.createOscillator(); lfoOsc.type = 'sine'; lfoOsc.frequency.value = 1.0;
-        const lfoGain = ctxA.createGain(); lfoGain.gain.value = 0;
-        lfoOsc.connect(lfoGain); lfoGain.connect(vcf1.frequency); lfoGain.connect(vcf2.frequency);
-
-        // Stage 2: Boss DS-1 style asymmetric diode clipping + tone rolloff -> VCA
-        const distPreGain = ctxA.createGain(); distPreGain.gain.value = 1.0 + s3.overdrive * 7.2;
-        const postDist = makeShaper((x) => Math.tanh(x * 1.8 + 0.14 * x * x));
-        const distPostComp = ctxA.createGain(); distPostComp.gain.value = 1.0 / (1.0 + s3.overdrive * 1.35);
-        const toneLP = ctxA.createBiquadFilter(); toneLP.type = 'lowpass'; toneLP.frequency.value = 8400 - s3.overdrive * 5000;
-        const vca = ctxA.createGain(); vca.gain.value = 0.0001;
-
-        // Stage 4: Dedicated 24dB/oct Sub-Zero Master LPF Choke Stages (independent for 303+Delay & 909 Drums)
-        const acidStage = create24DbChokeStage(ctxA, s3.lpfMaster, s3.synthBus);
-        const drumStage = create24DbChokeStage(ctxA, s3.drumLpf, s3.synthBus);
-        const acidSum = acidStage.input;
-
-        osc.connect(preDrive);
-        subOsc.connect(subGain); subGain.connect(preDrive);
-        preDrive.connect(preClip);
-        preClip.connect(vcf1); vcf1.connect(vcf2);
-        vcf2.connect(distPreGain); distPreGain.connect(postDist);
-        postDist.connect(distPostComp); distPostComp.connect(toneLP); toneLP.connect(vca);
-        vca.connect(acidSum);
-
-        // Stage 3: True Stereo Ping-Pong BBD Acid Delay (L -> R -> Fdbk -> L) with warm lowpass + limiter
-        const delaySend = ctxA.createGain(); delaySend.gain.value = s3.delayMix * 0.76;
-        const delayL = ctxA.createDelay(1.6); delayL.delayTime.value = 0.36;
-        const delayR = ctxA.createDelay(1.6); delayR.delayTime.value = 0.36;
-        const bbdL = ctxA.createBiquadFilter(); bbdL.type = 'lowpass'; bbdL.frequency.value = 2250; bbdL.Q.value = 0.7;
-        const bbdR = ctxA.createBiquadFilter(); bbdR.type = 'lowpass'; bbdR.frequency.value = 2050; bbdR.Q.value = 0.7;
-        const clipL = makeShaper((x) => Math.tanh(x * 1.4));
-        const clipR = makeShaper((x) => Math.tanh(x * 1.4));
-        const delayFdbk = ctxA.createGain(); delayFdbk.gain.value = Math.min(0.86, s3.feedback * 0.86);
-
-        vca.connect(delaySend);
-        delaySend.connect(delayL);
-        delayL.connect(bbdL); bbdL.connect(clipL);
-        clipL.connect(delayR);
-        delayR.connect(bbdR); bbdR.connect(clipR);
-        clipR.connect(delayFdbk); delayFdbk.connect(delayL);
-
-        if (typeof ctxA.createStereoPanner === 'function') {
-          const panL = ctxA.createStereoPanner(); panL.pan.value = -0.68;
-          const panR = ctxA.createStereoPanner(); panR.pan.value = 0.68;
-          clipL.connect(panL); panL.connect(acidSum);
-          clipR.connect(panR); panR.connect(acidSum);
-        } else {
-          clipL.connect(acidSum);
-          clipR.connect(acidSum);
-        }
-
-        osc.start();
-        subOsc.start();
-        lfoOsc.start();
-        s3.voice = {
-          osc, subOsc, subGain, preDrive, preClip, vcf1, vcf2, lfoOsc, lfoGain,
-          distPreGain, postDist, distPostComp, toneLP, vca,
-          acidStage, drumStage, drumSum: drumStage.input,
-          delaySend, delayL, delayR, delayFdbk,
-          lastHadSlide: false
-        };
+        const dDeck = decks[state.synthDeckId] || deckRef;
+        const effBpm = Math.max(50, dDeck.syncToMaster ? getMasterBpm() : dDeck.bpm);
+        s3.voice = build303AudioGraph(ctxA, s3.synthBus, deckRef.dsp.trimGain, effBpm);
+        s3.voice.osc.start();
+        s3.voice.subOsc.start();
+        s3.voice.lfoOsc.start();
         update303FxParams();
       }
       if (s3.voice.osc.type !== s3.wave) s3.voice.osc.type = s3.wave;
@@ -2134,79 +3216,28 @@
     }
 
     function trigger303StepSound(midiNote, isAcc, hasSlide, deckRef, intensityFactor, cutOverride) {
+      const s3 = state.synth303;
+      const effCut = typeof cutOverride === 'number' ? Math.max(0.0, Math.min(1, cutOverride)) : s3.cutoff;
+      state.fxEnv.acidStep = Math.max(state.fxEnv.acidStep, 0.72 + effCut * 0.28);
+      if (isAcc || s3.forceAccent) state.fxEnv.acidAccent = 1.0;
+      state.fxEnv.acidCut = effCut;
       const v = ensure303Voice(deckRef);
       if (!v || !state.audioCtx || state.muted) return;
-      const ctxA = state.audioCtx, now = ctxA.currentTime, s3 = state.synth303;
-      const tuneSemi = (s3.tuning - 0.5) * 24 + s3.rootOffset;
-      const freq = Math.max(24, Math.min(2200, 440 * Math.pow(2, (midiNote + tuneSemi - 69) / 12)));
-      const effCut = typeof cutOverride === 'number' ? Math.max(0.0, Math.min(1, cutOverride)) : s3.cutoff;
-      const baseCut = 26 * Math.pow(3600 / 26, effCut) * (intensityFactor || 1.0);
-      const qVal = 1.2 + s3.reso * (15.5 + s3.feedback * 9.5);
-      const accAmt = (isAcc || s3.forceAccent) ? (0.4 + s3.accent * 1.15) : 0;
-      const peakCut = Math.min(12500, baseCut * (1 + s3.envMod * 4.2 + accAmt * 2.1));
       const timeStretch = s3.chaosRoll ? 1.0 : (s3.timeDiv === 4 ? 1.85 : (s3.timeDiv === 2 ? 1.38 : 1.0));
-      const decSec = (0.08 + s3.decay * 0.65) * timeStretch;
-
-      v.osc.frequency.cancelScheduledValues(now);
-      v.subOsc.frequency.cancelScheduledValues(now);
-      if (v.lastHadSlide) {
-        v.osc.frequency.setValueAtTime(Math.max(24, v.osc.frequency.value), now);
-        v.osc.frequency.exponentialRampToValueAtTime(freq, now + 0.055);
-        v.subOsc.frequency.setValueAtTime(Math.max(12, v.subOsc.frequency.value), now);
-        v.subOsc.frequency.exponentialRampToValueAtTime(freq * 0.5, now + 0.055);
-      } else {
-        v.osc.frequency.setValueAtTime(freq, now);
-        v.subOsc.frequency.setValueAtTime(freq * 0.5, now);
-      }
-
-      v.vcf1.Q.setTargetAtTime(qVal * 0.74, now, 0.014);
-      v.vcf2.Q.setTargetAtTime(qVal * 0.56, now, 0.014);
-
-      const envShapes = {
-        BUTTER: { atk: 0.011, tau: 0.33, pole2Mul: 0.84, pole2Lag: 0.004, bounce: false },
-        SNAP:   { atk: 0.002, tau: 0.22, pole2Mul: 0.96, pole2Lag: 0.000, bounce: false },
-        SWELL:  { atk: 0.038, tau: 0.44, pole2Mul: 0.80, pole2Lag: 0.007, bounce: false },
-        WOW:    { atk: 0.018, tau: 0.40, pole2Mul: 0.76, pole2Lag: 0.006, bounce: true }
-      };
-      const shp = envShapes[s3.envMode] || envShapes.BUTTER;
-      const effAtk = isAcc && shp.bounce ? shp.atk * 1.35 : shp.atk;
-      const poles = [
-        { flt: v.vcf1, mul: 1.0, lag: 0 },
-        { flt: v.vcf2, mul: shp.pole2Mul, lag: shp.pole2Lag }
-      ];
-      for (const p of poles) {
-        const tPeak = now + effAtk + p.lag;
-        const pTarget = Math.max(24, peakCut * p.mul);
-        const pBase = Math.max(20, baseCut);
-        const curF = Math.max(20, p.flt.frequency.value || pBase);
-        p.flt.frequency.cancelScheduledValues(now);
-        if (!v.lastHadSlide) {
-          p.flt.frequency.setValueAtTime(Math.min(pTarget, Math.max(75, curF)), now);
-          p.flt.frequency.linearRampToValueAtTime(pTarget, tPeak);
-        } else {
-          p.flt.frequency.setTargetAtTime(pTarget, now, Math.max(0.010, effAtk * 0.85));
-        }
-        if (shp.bounce && (isAcc || s3.forceAccent)) {
-          const midHold = pBase + (pTarget - pBase) * 0.42;
-          p.flt.frequency.setTargetAtTime(midHold, tPeak, decSec * 0.18);
-          p.flt.frequency.setTargetAtTime(pBase, tPeak + decSec * 0.24, decSec * shp.tau);
-        } else {
-          p.flt.frequency.setTargetAtTime(pBase, tPeak, Math.max(0.035, decSec * shp.tau));
-        }
-      }
-
-      const ampPeak = (isAcc || s3.forceAccent) ? 0.42 : 0.27;
-      v.vca.gain.cancelScheduledValues(now);
-      if (!v.lastHadSlide) {
-        v.vca.gain.setValueAtTime(Math.max(0.0001, v.vca.gain.value), now);
-        v.vca.gain.linearRampToValueAtTime(ampPeak, now + 0.006);
-      } else {
-        v.vca.gain.setTargetAtTime(ampPeak, now, 0.012);
-      }
-      if (!(hasSlide || s3.forceSlide)) {
-        v.vca.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.09, decSec * 0.95));
-      }
-      v.lastHadSlide = Boolean(hasSlide || s3.forceSlide);
+      schedule303StepOnVoice(v, s3, {
+        now: state.audioCtx.currentTime,
+        midiNote,
+        isAcc: isAcc || s3.forceAccent,
+        hasSlide: hasSlide || s3.forceSlide,
+        effCut,
+        intensityFactor: intensityFactor || 1.0,
+        reso: s3.reso,
+        envMod: s3.envMod,
+        accent: s3.accent,
+        decSec: (0.08 + s3.decay * 0.65) * timeStretch,
+        cancelExisting: true,
+        useExpRelease: true
+      });
     }
 
     function audition303Note(midiNote) {
@@ -2215,87 +3246,22 @@
     }
 
     function trigger909DrumHit(kind, deckRef) {
+      if (kind === 'KICK') state.fxEnv.drumKick = 1.0;
+      else if (kind === 'CLAP' || kind === 'SNARE' || kind === 'CRASH') state.fxEnv.drumClap = 1.0;
+      flash909Pad(kind);
       const ctxA = ensureAudioCtx();
       if (!ctxA || !deckRef || !deckRef.dsp || state.muted) return;
       ensure303Voice(deckRef);
       const destNode = (state.synth303.voice && state.synth303.voice.drumSum) || state.synth303.synthBus || deckRef.dsp.trimGain;
-      const now = ctxA.currentTime;
-      if (kind === 'KICK') {
-        const osc = ctxA.createOscillator(), env = ctxA.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(142, now);
-        osc.frequency.exponentialRampToValueAtTime(44, now + 0.12);
-        env.gain.setValueAtTime(0.56, now);
-        env.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-        osc.connect(env); env.connect(destNode);
-        osc.start(now); osc.stop(now + 0.24);
-      } else if (kind === 'CLAP' && state.synth303.noiseBuf) {
-        const src = ctxA.createBufferSource(); src.buffer = state.synth303.noiseBuf;
-        const bp = ctxA.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1150; bp.Q.value = 1.4;
-        const env = ctxA.createGain();
-        env.gain.setValueAtTime(0.001, now);
-        env.gain.setValueAtTime(0.32, now + 0.002); env.gain.exponentialRampToValueAtTime(0.05, now + 0.012);
-        env.gain.setValueAtTime(0.28, now + 0.014); env.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-        src.connect(bp); bp.connect(env); env.connect(destNode);
-        src.start(now); src.stop(now + 0.18);
-      } else if ((kind === 'CH' || kind === 'OH') && state.synth303.noiseBuf) {
-        const src = ctxA.createBufferSource(); src.buffer = state.synth303.noiseBuf;
-        const hp = ctxA.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7200;
-        const env = ctxA.createGain();
-        const dur = kind === 'OH' ? 0.14 : 0.045;
-        env.gain.setValueAtTime(kind === 'OH' ? 0.14 : 0.08, now);
-        env.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        src.connect(hp); hp.connect(env); env.connect(destNode);
-        src.start(now); src.stop(now + dur + 0.02);
-      } else if (kind === 'SNARE' && state.synth303.noiseBuf) {
-        const body = ctxA.createOscillator(), bEnv = ctxA.createGain();
-        body.type = 'triangle';
-        body.frequency.setValueAtTime(185, now);
-        body.frequency.exponentialRampToValueAtTime(112, now + 0.08);
-        bEnv.gain.setValueAtTime(0.24, now);
-        bEnv.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
-        body.connect(bEnv); bEnv.connect(destNode);
-        body.start(now); body.stop(now + 0.12);
-        const src = ctxA.createBufferSource(); src.buffer = state.synth303.noiseBuf;
-        const bp = ctxA.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 1.0;
-        const nEnv = ctxA.createGain();
-        nEnv.gain.setValueAtTime(0.20, now);
-        nEnv.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-        src.connect(bp); bp.connect(nEnv); nEnv.connect(destNode);
-        src.start(now); src.stop(now + 0.13);
-      } else if (kind === 'CRASH' && state.synth303.noiseBuf) {
-        const src = ctxA.createBufferSource(); src.buffer = state.synth303.noiseBuf;
-        const hp = ctxA.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3900;
-        const env = ctxA.createGain();
-        env.gain.setValueAtTime(0.28, now);
-        env.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
-        src.connect(hp); hp.connect(env); env.connect(destNode);
-        src.start(now); src.stop(now + 0.47);
-      }
+      schedule909HitAt(ctxA, destNode, state.synth303.noiseBuf, kind, ctxA.currentTime, state.drum909);
     }
 
     function triggerDrumStep(drumStepAbs, deckRef, activeCue) {
       const step = ((drumStepAbs % 16) + 16) % 16;
-      const kickOff = Boolean(activeCue && activeCue.kickOff);
-      const clapOff = Boolean(activeCue && activeCue.clapOff);
-      const intensity = activeCue ? (activeCue.intensity || 10) : 10;
-      const phrase = activeCue ? activeCue.phrase : 'VERSE';
-
+      set909Playhead(step);
       const enteringCue = activeCue && activeCue !== state.lastSynthCueRef;
       if (activeCue) state.lastSynthCueRef = activeCue;
-
-      if (state.synthDrums) {
-        if (step % 4 === 0 && !kickOff) trigger909DrumHit('KICK', deckRef);
-        if ((step === 4 || step === 12) && !clapOff) trigger909DrumHit('CLAP', deckRef);
-        if (phrase === 'BUILD' && !clapOff && (step % 2 === 0 || intensity >= 13)) {
-          trigger909DrumHit('SNARE', deckRef);
-        }
-        if (enteringCue && phrase === 'DROP') {
-          trigger909DrumHit('CRASH', deckRef);
-        }
-        if (step % 4 === 2) trigger909DrumHit('OH', deckRef);
-        else if (step % 2 === 1 && intensity >= 7) trigger909DrumHit('CH', deckRef);
-      }
+      forEach909StepHit(step, activeCue, enteringCue, (k) => trigger909DrumHit(k, deckRef));
     }
 
     function triggerAcidStep(stepAbs, deckRef, activeCue) {
@@ -2458,12 +3424,21 @@
       drawDeckWaveform(d);
     }
 
+    function getSynthActiveBeatPos(td) {
+      const d = td || decks[state.synthDeckId] || decks.A;
+      if (d && !d.isPlaying && state.synthBeat) return Math.max(0, state.synthFreeBeatPos || 0);
+      return Math.max(0, secToBeatPos(d, getDeckPlaybackSec(d)));
+    }
+
     function toggleDeckPlay(d) {
       ensureAudioCtx();
       if (d.isPlaying) {
         d.currentSec = getDeckPlaybackSec(d);
         d.isPlaying = false;
-        if (state.synthBeat && d.id === state.synthDeckId) silence303Voice();
+        if (state.synthBeat && d.id === state.synthDeckId) {
+          state.synthFreeBeatPos = Math.max(0, secToBeatPos(d, d.currentSec));
+          state.synthFreeLastMs = performance.now();
+        }
         if (d.sourceNode) {
           try { d.sourceNode.stop(); } catch (_e) {}
           try { d.sourceNode.disconnect(); } catch (_e) {}
@@ -2731,8 +3706,7 @@
       const mCvs = $mr('m303-canvas'), mWrap = $mr('m303-wrap');
       if (!mCvs || !mWrap) return;
 
-      const playSec = getDeckPlaybackSec(td);
-      const beatPos = Math.max(0, secToBeatPos(td, playSec));
+      const beatPos = getSynthActiveBeatPos(td);
       const curBar = Math.floor(beatPos / 4);
       if (state.midiFollow && !state._midiPainting) {
         const winStart = Math.floor(curBar / 4) * 4;
@@ -2780,7 +3754,9 @@
       mCtx.restore();
     }
 
+    let s11Dirty = true;
     function drawDeckWaveform(d) {
+      s11Dirty = true;
       if (!state.isOpen) return;
       if (!state.djMode && d.id === 'B') return;
       const sk = getSkin();
@@ -2815,6 +3791,7 @@
 
     function drawS11VerticalScreen() {
       if (!state.isOpen || !state.djMode) return;
+      s11Dirty = false;
       const sk = getSkin();
       const w = 184, h = 224;
       screenCtx.clearRect(0, 0, w, h);
@@ -2879,8 +3856,8 @@
 
     function updateDeckVu(d, playSec) {
       let target = 0;
-      const synthLiveOnDeck = state.synthBeat && d.id === state.synthDeckId && !d.audioBuffer;
-      if (d.isPlaying) {
+      const synthLiveOnDeck = state.synthBeat && d.id === state.synthDeckId;
+      if (d.isPlaying || synthLiveOnDeck) {
         if ((d.audioBuffer || synthLiveOnDeck) && d.dsp && d.dsp.analyser) {
           d.dsp.analyser.getByteTimeDomainData(d.dsp.vuBytes);
           let peak = 0, sumSq = 0;
@@ -2918,11 +3895,15 @@
     }
 
     function renderAllUI() {
+      s11Dirty = true;
       const dj = state.djMode;
       const sk = getSkin();
       deckEl.classList.toggle('dj-mode', dj);
       mixerEl.classList.toggle('open', state.isOpen && dj);
-      if (document.body) document.body.classList.toggle('cl-dj-open', state.isOpen && dj);
+      if (document.body) {
+        document.body.classList.toggle('cl-dj-open', state.isOpen && dj);
+        document.body.classList.toggle('cl-clips-open', state.isOpen && state.clipDeckOpen);
+      }
 
       $d('cl-mode-badge').textContent = dj ? `${sk.badgePrefix} // DJ MODE` : `${sk.badgePrefix} // STUDIO`;
       $d('cl-skin-btn').textContent = `SKIN: ${sk.label}`;
@@ -2935,6 +3916,33 @@
       $d('cl-lane-B').style.display = dj ? '' : 'none';
       $d('cl-synth-btn').textContent = state.synth303Open ? '303: ON' : '303: OFF';
       $d('cl-synth-btn').classList.toggle('active', state.synth303Open);
+      if ($d('cl-909-toggle')) {
+        $d('cl-909-toggle').textContent = state.tr909Open ? '909: ON' : '909: OFF';
+        $d('cl-909-toggle').classList.toggle('active', state.tr909Open);
+        $d('cl-909-toggle').classList.toggle('gold', state.tr909Open);
+      }
+      if ($3('tb303-play-btn')) {
+        $3('tb303-play-btn').textContent = state.synthBeat ? '❚❚ STOP' : '▶ PLAY';
+        $3('tb303-play-btn').classList.toggle('lit', state.synthBeat);
+      }
+      if ($3('tb303-909ui-btn')) $3('tb303-909ui-btn').classList.toggle('lit', state.tr909Open);
+      if ($n9('n9-play-btn')) {
+        $n9('n9-play-btn').textContent = state.synthBeat ? '❚❚ STOP' : '▶ PLAY';
+        $n9('n9-play-btn').classList.toggle('lit', state.synthBeat);
+      }
+      if ($n9('n9-power-btn')) {
+        $n9('n9-power-btn').textContent = state.synthDrums ? '909: ON' : '909: MUTE';
+        $n9('n9-power-btn').classList.toggle('lit', state.synthDrums);
+      }
+      if ($n9('n9-mode-btn')) {
+        $n9('n9-mode-btn').textContent = state.drumMode;
+        $n9('n9-mode-btn').classList.toggle('lit', state.drumMode === 'FREE');
+      }
+      if ($n9('n9-pat-btn')) {
+        const pObj = TR909_PRESETS[state.drum909.patIdx] || TR909_PRESETS[0];
+        $n9('n9-pat-btn').textContent = pObj.name;
+      }
+      if ($n9('n9-size-btn')) $n9('n9-size-btn').classList.toggle('lit', state.tr909Large);
       const midiBtn = $d('cl-midi-toggle');
       if (midiBtn) {
         midiBtn.textContent = state.midiStripOpen ? 'MIDI: ON' : 'MIDI: OFF';
@@ -2942,8 +3950,27 @@
         midiBtn.classList.toggle('gold', state.midiStripOpen);
       }
       if ($3('tb303-midi-btn')) $3('tb303-midi-btn').classList.toggle('lit', state.midiStripOpen);
+      if ($3('tb303-circus-btn')) $3('tb303-circus-btn').classList.toggle('lit', state.synthLights);
+      if ($d('cl-circus-toggle')) {
+        $d('cl-circus-toggle').textContent = state.synthLights ? 'CIRCUS: ON' : 'CIRCUS: OFF';
+        $d('cl-circus-toggle').classList.toggle('active', state.synthLights);
+        $d('cl-circus-toggle').classList.toggle('gold', state.synthLights);
+      }
       if ($3('tb303-size-btn')) $3('tb303-size-btn').classList.toggle('lit', state.synthLarge);
       if ($mr('m303-size')) $mr('m303-size').classList.toggle('lit', state.synthLarge);
+      if ($d('cl-clips-toggle')) {
+        $d('cl-clips-toggle').textContent = state.clipDeckOpen ? 'DECK C: ON' : 'DECK C';
+        $d('cl-clips-toggle').classList.toggle('active', state.clipDeckOpen);
+        $d('cl-clips-toggle').classList.toggle('gold', state.clipDeckOpen);
+      }
+      if ($cb('cb-quant-btn')) {
+        $cb('cb-quant-btn').textContent = `Q: ${state.clipQuant}`;
+        $cb('cb-quant-btn').classList.toggle('lit', state.clipQuant !== 'FREE');
+      }
+      if ($cb('cb-route-btn')) {
+        $cb('cb-route-btn').textContent = state.clipRoute === 'MSTR' ? 'OUT: MSTR' : `OUT: CH ${state.clipRoute}`;
+        $cb('cb-route-btn').classList.toggle('lit', state.clipRoute !== 'MSTR');
+      }
       if ($mr('m303-win')) $mr('m303-win').textContent = `BAR ${String(state.midiBarStart + 1).padStart(3, '0')}–${String(state.midiBarStart + 4).padStart(3, '0')}`;
       if ($mr('m303-follow')) $mr('m303-follow').classList.toggle('lit', state.midiFollow);
       if ($mr('m303-scope')) {
@@ -3011,6 +4038,7 @@
       for (const id of ['A', 'B']) {
         const d = decks[id];
         $d(`cl-title-${id}`).textContent = d.trackName;
+        if ($d(`cl-eject-${id}`)) $d(`cl-eject-${id}`).classList.toggle('loaded', Boolean(d.audioBuffer));
         $d(`cl-bpm-${id}`).textContent = `${d.bpm.toFixed(0)} BPM`;
         $d(`cl-sync-${id}`).classList.toggle('active', d.syncToMaster);
         $d(`cl-sync-${id}`).classList.toggle('gold', d.syncToMaster);
@@ -3059,16 +4087,16 @@
         else { seg.style.background = sk.segIdleBg; seg.style.color = sk.isLight ? '#2c3648' : col; seg.style.borderColor = sk.segIdleBorder; seg.style.boxShadow = 'inset 0 1px 0 rgba(255,255,255,0.16), 0 2px 3px rgba(0,0,0,0.68)'; }
       }
 
-      const kickOff = Boolean(cue && cue.kickOff);
-      const clapOff = Boolean(cue && cue.clapOff);
+      const kickOn = !Boolean(cue && cue.kickOff);
+      const clapOn = !Boolean(cue && cue.clapOff);
       const kickBtn = $d('cl-rhythm-kick');
       const clapBtn = $d('cl-rhythm-clap');
-      kickBtn.textContent = kickOff ? 'KICK: OFF' : 'KICK';
-      kickBtn.classList.toggle('pink', kickOff);
-      kickBtn.classList.toggle('active', kickOff);
-      clapBtn.textContent = clapOff ? 'CLAP: OFF' : 'CLAP';
-      clapBtn.classList.toggle('pink', clapOff);
-      clapBtn.classList.toggle('active', clapOff);
+      kickBtn.textContent = kickOn ? 'KICK: ON' : 'KICK: OFF';
+      kickBtn.classList.remove('pink');
+      kickBtn.classList.toggle('active', kickOn);
+      clapBtn.textContent = clapOn ? 'CLAP: ON' : 'CLAP: OFF';
+      clapBtn.classList.remove('pink');
+      clapBtn.classList.toggle('active', clapOn);
       $d('cl-fx-scene').textContent = `SCENE: ${(cue && cue.sceneId) || 'AUTO'}`;
       $d('cl-fx-lights').textContent = `LIGHTS: ${(cue && cue.lightsMode) || 'AUTO'}`;
       $d('cl-fx-laser').textContent = `LASER: ${(cue && cue.laserMode) || 'AUTO'}`;
@@ -3138,6 +4166,38 @@
       renderAllUI(); drawDeckWaveform(d);
     }
 
+    function ejectDeckAudio(d) {
+      if (!d) return;
+      if (d.sourceNode) {
+        try { d.sourceNode.stop(); } catch (_e) {}
+        d.sourceNode = null;
+      }
+      d.isPlaying = false;
+      d.vuSmooth = 0; d.vuPeakIdx = -1; d.vuPeakHoldFrames = 0;
+      const defBpm = d.id === 'B' ? 126 : 124;
+      const seedOffset = d.id === 'B' ? 2.3 : 0;
+      d.audioBuffer = null;
+      d.bpm = defBpm;
+      d.beatOriginSec = 0;
+      d.totalBars = 32;
+      d.durationSec = (32 * 4 * 60) / defBpm;
+      d.trackId = `DEMO_DECK_${d.id}`;
+      d.trackName = `DECK_${d.id}_HOUSE_${defBpm}.SYNTH`;
+      d.spectral = buildDemoSpectralBins(32, defBpm, seedOffset);
+      d.cues = buildDemoTrackCues(d.id);
+      d.selectedCueIndex = 0;
+      d.currentSec = 0;
+      d.playOffsetSec = 0;
+      d.lastTriggeredCueKey = null;
+      d.loopMode = 'OFF';
+      d.bgDirty = true;
+      d.midiDirty = true;
+      if (!d.syncToMaster && d.id === state.onAirDeck && callbacks.onBpmChanged) callbacks.onBpmChanged(d.bpm);
+      syncManifestForDeck(d);
+      renderAllUI();
+      drawDeckWaveform(d);
+    }
+
     async function handleFileForDeck(d, file) {
       if (!file) return;
       if (file.name.toLowerCase().endsWith('.json') || file.type === 'application/json') {
@@ -3204,6 +4264,7 @@
         renderAllUI(); drawDeckWaveform(d);
       });
       $d(`cl-drop-${id}`).addEventListener('click', () => { ensureAudioCtx(); fileIn.click(); });
+      if ($d(`cl-eject-${id}`)) $d(`cl-eject-${id}`).addEventListener('click', () => { state.activeDeckId = id; ejectDeckAudio(d); });
       fileIn.addEventListener('change', (e) => { if (e.target.files && e.target.files[0]) handleFileForDeck(d, e.target.files[0]); fileIn.value = ''; });
       lane.addEventListener('dragover', (e) => { e.preventDefault(); lane.classList.add('drag-over'); });
       lane.addEventListener('dragleave', () => lane.classList.remove('drag-over'));
@@ -3509,20 +4570,63 @@
       renderAllUI();
       requestAnimationFrame(() => { drawDeckWaveform(decks.A); if (state.djMode) drawDeckWaveform(decks.B); });
     });
+    function toggleSynthPlay(forceState) {
+      ensureAudioCtx();
+      const next = typeof forceState === 'boolean' ? forceState : !state.synthBeat;
+      state.synthBeat = next;
+      state.lastDrumStepAbs = -1;
+      state.last303StepAbs = -1;
+      state.last303RollAbs = -1;
+      if (!next) {
+        silence303Voice();
+        set909Playhead(-1);
+      } else {
+        const sDeck = decks[state.synthDeckId] || decks.A;
+        state.synthFreeLastMs = performance.now();
+        if (sDeck && sDeck.isPlaying) {
+          state.synthFreeBeatPos = Math.max(0, secToBeatPos(sDeck, getDeckPlaybackSec(sDeck)));
+        }
+      }
+      renderAllUI();
+    }
+
     $d('cl-synth-btn').addEventListener('click', () => {
       ensureAudioCtx();
       state.synth303Open = !state.synth303Open;
-      state.synthBeat = state.synth303Open;
-      if (state.synth303Open) state.midiStripOpen = true;
-      if (!state.synthBeat) {
+      if (state.synth303Open) {
+        state.midiStripOpen = true;
+      } else if (!state.tr909Open) {
+        state.synthBeat = false;
         silence303Voice();
-      } else {
-        const td = decks[state.synthDeckId] || decks.A;
-        if (!td.isPlaying) toggleDeckPlay(td);
+        set909Playhead(-1);
       }
       renderAllUI();
       requestAnimationFrame(() => { updateOverlayRectCache(); drawDeckWaveform(decks.A); if (state.djMode) drawDeckWaveform(decks.B); });
     });
+    const toggle909Rack = (forceOpen) => {
+      ensureAudioCtx();
+      state.tr909Open = typeof forceOpen === 'boolean' ? forceOpen : !state.tr909Open;
+      if (state.tr909Open) state.synthDrums = true;
+      renderAllUI();
+      requestAnimationFrame(() => { updateOverlayRectCache(); });
+    };
+    if ($d('cl-909-toggle')) $d('cl-909-toggle').addEventListener('click', () => toggle909Rack());
+    if ($3('tb303-909ui-btn')) $3('tb303-909ui-btn').addEventListener('click', () => toggle909Rack());
+    if ($3('tb303-play-btn')) $3('tb303-play-btn').addEventListener('click', () => toggleSynthPlay());
+    if ($n9('n9-play-btn')) $n9('n9-play-btn').addEventListener('click', () => toggleSynthPlay());
+    if ($n9('n9-power-btn')) $n9('n9-power-btn').addEventListener('click', () => { ensureAudioCtx(); state.synthDrums = !state.synthDrums; renderAllUI(); });
+    if ($n9('n9-mode-btn')) $n9('n9-mode-btn').addEventListener('click', () => { state.drumMode = state.drumMode === 'FREE' ? 'CUE' : 'FREE'; renderAllUI(); });
+    if ($n9('n9-pat-btn')) $n9('n9-pat-btn').addEventListener('click', () => { load909Preset(state.drum909.patIdx + 1); renderAllUI(); });
+    if ($n9('n9-clr-btn')) $n9('n9-clr-btn').addEventListener('click', () => {
+      for (const r of TR909_ROWS) active909Grid[r.id] = new Array(16).fill(false);
+      render909MatrixCells();
+    });
+    if ($n9('n9-size-btn')) $n9('n9-size-btn').addEventListener('click', () => {
+      state.tr909Large = !state.tr909Large;
+      renderAllUI();
+      requestAnimationFrame(updateOverlayRectCache);
+    });
+    if ($n9('n9-close-btn')) $n9('n9-close-btn').addEventListener('click', () => toggle909Rack(false));
     const toggleMidiStrip = () => {
       state.midiStripOpen = !state.midiStripOpen;
       decks.A.midiDirty = true; decks.B.midiDirty = true;
@@ -3531,11 +4635,46 @@
     };
     $d('cl-midi-toggle').addEventListener('click', toggleMidiStrip);
     $3('tb303-midi-btn').addEventListener('click', toggleMidiStrip);
+    const toggleCircusLights = () => {
+      state.synthLights = !state.synthLights;
+      renderAllUI();
+    };
+    $d('cl-circus-toggle').addEventListener('click', toggleCircusLights);
+    $3('tb303-circus-btn').addEventListener('click', toggleCircusLights);
+    $d('cl-clips-toggle').addEventListener('click', () => {
+      ensureAudioCtx();
+      state.clipDeckOpen = !state.clipDeckOpen;
+      if (state.clipDeckOpen) ensureClipDeckReady();
+      decks.A.bgDirty = true; decks.B.bgDirty = true;
+      renderAllUI();
+      requestAnimationFrame(() => { updateOverlayRectCache(); drawDeckWaveform(decks.A); if (state.djMode) drawDeckWaveform(decks.B); drawClipBayAllWaves(); });
+    });
+    $cb('cb-close-btn').addEventListener('click', () => {
+      state.clipDeckOpen = false;
+      decks.A.bgDirty = true; decks.B.bgDirty = true;
+      renderAllUI();
+      requestAnimationFrame(() => { updateOverlayRectCache(); drawDeckWaveform(decks.A); if (state.djMode) drawDeckWaveform(decks.B); });
+    });
+    $cb('cb-quant-btn').addEventListener('click', () => {
+      const q = ['BEAT', 'BAR', 'FREE'];
+      state.clipQuant = q[(q.indexOf(state.clipQuant) + 1) % q.length];
+      renderAllUI();
+    });
+    $cb('cb-route-btn').addEventListener('click', () => {
+      const r = ['MSTR', 'A', 'B'];
+      state.clipRoute = r[(r.indexOf(state.clipRoute) + 1) % r.length];
+      applyClipRoute();
+      renderAllUI();
+    });
     $3('tb303-close-btn').addEventListener('click', () => {
       state.synth303Open = false;
-      state.synthBeat = false;
-      silence303Voice();
+      if (!state.tr909Open) {
+        state.synthBeat = false;
+        silence303Voice();
+        set909Playhead(-1);
+      }
       renderAllUI();
+      requestAnimationFrame(() => { updateOverlayRectCache(); });
     });
     $3('tb303-deck-btn').addEventListener('click', () => {
       ensureAudioCtx();
@@ -3544,9 +4683,8 @@
         state.djMode = true;
         applyCrossfadeGains();
       }
+      if (state.audioCtx && state.synth303.voice) ensure303Voice(decks[state.synthDeckId]);
       decks.A.midiDirty = true; decks.B.midiDirty = true;
-      const nd = decks[state.synthDeckId];
-      if (state.synthBeat && nd && !nd.isPlaying && !nd.audioBuffer) toggleDeckPlay(nd);
       renderAllUI();
       requestAnimationFrame(() => { updateOverlayRectCache(); drawDeckWaveform(decks.A); if (state.djMode) drawDeckWaveform(decks.B); });
     });
@@ -3623,7 +4761,7 @@
         s3.twistSnapshot = null;
       } else if (nextIdx > 0) {
         const sd = decks[state.synthDeckId] || decks.A;
-        const bp = Math.max(0, secToBeatPos(sd, getDeckPlaybackSec(sd)));
+        const bp = getSynthActiveBeatPos(sd);
         const sc = findCueAtBeat(sd, Math.floor(bp / 4), Math.floor(bp) % 4);
         apply303TwistAtBeat(bp, sc);
       }
@@ -3659,8 +4797,8 @@
       syncManifestForDeck(d); previewIfLive(d, c); renderAllUI();
     };
     $d('cl-fx-scene').addEventListener('click', () => cycleCueProp('sceneId', ['AUTO', ...(callbacks.getSceneOrder ? callbacks.getSceneOrder() : ['CLUB', 'BEACH', 'ROOFTOP', 'VIKING', 'TOKYO', 'SALSA', 'TERRACE'])]));
-    $d('cl-fx-lights').addEventListener('click', () => cycleCueProp('lightsMode', ['AUTO', 'OFF', '1', '2', '3', 'AUTO']));
-    $d('cl-fx-laser').addEventListener('click', () => cycleCueProp('laserMode', ['AUTO', 'OFF', '1', '2', '3', 'AUTO']));
+    $d('cl-fx-lights').addEventListener('click', () => cycleCueProp('lightsMode', ['AUTO', 'OFF', '1', '2', '3']));
+    $d('cl-fx-laser').addEventListener('click', () => cycleCueProp('laserMode', ['AUTO', 'OFF', '1', '2', '3']));
     $d('cl-fx-cryo').addEventListener('click', () => cycleCueProp('cryoMode', ['AUTO', 'OFF', 'BLAST', 'RIP']));
     $d('cl-fx-cameos').addEventListener('click', () => {
       const d = decks[state.activeDeckId], c = getSelectedCue(d); if (!c) return;
@@ -3742,7 +4880,10 @@
       state.isOpen = Boolean(open);
       deckEl.classList.toggle('open', state.isOpen);
       mixerEl.classList.toggle('open', state.isOpen && state.djMode);
-      if (document.body) document.body.classList.toggle('cl-dj-open', state.isOpen && state.djMode);
+      if (document.body) {
+        document.body.classList.toggle('cl-dj-open', state.isOpen && state.djMode);
+        document.body.classList.toggle('cl-clips-open', state.isOpen && state.clipDeckOpen);
+      }
       if (state.isOpen) {
         decks.A.bgDirty = true; decks.B.bgDirty = true;
         syncManifestForDeck(decks[state.onAirDeck]);
@@ -3759,22 +4900,45 @@
     }
 
     function tickPlayback() {
-      if (!state.isOpen && !decks.A.isPlaying && !decks.B.isPlaying) return null;
+      const anySynthOrClip = state.synthBeat || clipSlots.some((s) => s.isPlaying || s.vuSmooth > 0);
+      if (!state.isOpen && !decks.A.isPlaying && !decks.B.isPlaying && !anySynthOrClip) return null;
       if (state.isOpen) {
-        drawDeckWaveform(decks.A);
-        if (state.djMode) { drawDeckWaveform(decks.B); drawS11VerticalScreen(); }
-        else if (state.synthDeckId === 'B' && state.midiStripOpen) { drawDeckMidiStrip(decks.B); }
+        const aBusy = decks.A.isPlaying || decks.A.bgDirty || (state.djMode && decks.A.vuSmooth > 0) || (state.synthBeat && state.synthDeckId === 'A');
+        const bBusy = state.djMode && (decks.B.isPlaying || decks.B.bgDirty || decks.B.vuSmooth > 0 || (state.synthBeat && state.synthDeckId === 'B'));
+        if (aBusy) drawDeckWaveform(decks.A);
+        if (bBusy) drawDeckWaveform(decks.B);
+        const sDeckObj = decks[state.synthDeckId] || decks.A;
+        if (state.midiStripOpen && !aBusy && !bBusy && (state.synthBeat || sDeckObj.midiDirty)) {
+          drawDeckMidiStrip(sDeckObj);
+        }
+        if (state.djMode && (decks.A.isPlaying || decks.B.isPlaying || s11Dirty)) {
+          drawS11VerticalScreen();
+        }
       } else {
         if (decks.A.isPlaying) getDeckPlaybackSec(decks.A);
         if (decks.B.isPlaying) getDeckPlaybackSec(decks.B);
       }
+      renderClipDeckFrame();
 
-      if (state.synthBeat) {
+      const anyClipPlaying = clipSlots.some((s) => s.isPlaying);
+      if (state.synthBeat || anyClipPlaying) {
         const sDeck = decks[state.synthDeckId] || decks.A;
-        if (sDeck.isPlaying && !sDeck.audioBuffer) {
-          const sSec = getDeckPlaybackSec(sDeck);
-          const sBeatPos = Math.max(0, secToBeatPos(sDeck, sSec));
-          const sCue = findCueAtBeat(sDeck, Math.floor(sBeatPos / 4), Math.floor(sBeatPos) % 4);
+        const nowMs = performance.now();
+        let sBeatPos;
+        if (sDeck.isPlaying) {
+          sBeatPos = Math.max(0, secToBeatPos(sDeck, getDeckPlaybackSec(sDeck)));
+          state.synthFreeBeatPos = sBeatPos;
+          state.synthFreeLastMs = nowMs;
+        } else {
+          const dtSec = state.synthFreeLastMs ? Math.max(0, Math.min(0.1, (nowMs - state.synthFreeLastMs) / 1000)) : 0;
+          state.synthFreeLastMs = nowMs;
+          state.synthFreeBeatPos += dtSec * (getMasterBpm() / 60);
+          sBeatPos = state.synthFreeBeatPos;
+        }
+        if (state.synthBeat) {
+          const sCue = sDeck.isPlaying
+            ? findCueAtBeat(sDeck, Math.floor(sBeatPos / 4), Math.floor(sBeatPos) % 4)
+            : null;
           if (state.synth303.twistIdx > 0) {
             apply303TwistAtBeat(sBeatPos, sCue);
             update303FxParams();
@@ -3786,7 +4950,7 @@
               update303FxParams();
               const octBump = curRollAbs % 2 === 1 ? 12 : 0;
               trigger303StepSound(state.synth303.lastMidi + octBump, true, false, sDeck, 1.45);
-              if (state.synthDrums && !(sCue && sCue.clapOff)) trigger909DrumHit('SNARE', sDeck);
+              if (state.synthDrums && !(state.drumMode === 'CUE' && sCue && sCue.clapOff)) trigger909DrumHit('SNARE', sDeck);
             }
           } else {
             const curDrumAbs = Math.floor(sBeatPos * 4);
@@ -3802,10 +4966,58 @@
             }
           }
         }
+      } else {
+        state.synthFreeLastMs = 0;
       }
 
-      const d = decks[state.onAirDeck];
-      if (!d.isPlaying) return null;
+      // Decay audio-reactive light envelopes cleanly every frame
+      const env = state.fxEnv;
+      env.acidAccent = env.acidAccent > 0.01 ? env.acidAccent * 0.84 : 0;
+      env.acidStep = env.acidStep > 0.01 ? env.acidStep * 0.88 : 0;
+      env.drumKick = env.drumKick > 0.01 ? env.drumKick * 0.78 : 0;
+      env.drumClap = env.drumClap > 0.01 ? env.drumClap * 0.76 : 0;
+      const sDeck = decks[state.synthDeckId] || decks.A;
+      const synthLive = Boolean(state.synthBeat);
+      const onDeck = decks[state.onAirDeck] || decks.A;
+      const synthFx = state.synthLights && (synthLive || anyClipPlaying || onDeck.isPlaying)
+        ? {
+            active: Boolean(synthLive || anyClipPlaying || env.vu > 0.04 || env.acidStep > 0.04 || env.drumKick > 0.04),
+            acidAccent: env.acidAccent,
+            acidStep: env.acidStep,
+            acidCut: synthLive ? state.synth303.cutoff : env.acidCut,
+            acidPitch: Math.max(0, Math.min(1, ((state.synth303.lastMidi || 33) - 33) / 24)),
+            drumKick: env.drumKick,
+            drumClap: env.drumClap,
+            clipVu: env.clipVu,
+            vu: Math.max(onDeck.vuSmooth || 0, env.clipVu || 0),
+            isRoll: Boolean(synthLive && state.synth303.chaosRoll)
+          }
+        : null;
+      if (synthFx) {
+        synthFx.active = Boolean(synthLive || anyClipPlaying || synthFx.vu > 0.04 || env.acidStep > 0.04 || env.drumKick > 0.04);
+      }
+
+      if (!onDeck.isPlaying) {
+        if (state.synthBeat || anyClipPlaying) {
+          const synthBpm = getMasterBpm();
+          const bp = Math.max(0, state.synthFreeBeatPos || 0);
+          return {
+            isPlaying: true,
+            onAirDeck: onDeck.id,
+            isSyncedToGlobal: true,
+            bpm: synthBpm,
+            totalBeats: bp,
+            beatPhase: bp % 1,
+            beatInBar: Math.floor(bp) % 4,
+            totalBars: Math.floor(bp / 4),
+            loopLenBeats: 0,
+            triggeredCue: null,
+            synthFx
+          };
+        }
+        return synthFx ? { isPlaying: false, synthFx } : null;
+      }
+      const d = onDeck;
 
       const sec = getDeckPlaybackSec(d);
       const loop = getActiveLoopRangeSec(d);
@@ -3831,14 +5043,15 @@
         beatInBar,
         totalBars,
         loopLenBeats,
-        triggeredCue
+        triggeredCue,
+        synthFx
       };
     }
 
     function isPointInOverlay(xPx, yPx) {
       if (!state.isOpen) return false;
       const hit = (r) => r && xPx >= r.left - 6 && xPx <= r.right + 6 && yPx >= r.top - 6 && yPx <= r.bottom + 6;
-      return hit(cachedDeckRect) || hit(cachedMixerRect) || hit(cached303Rect) || hit(cachedMidiRect);
+      return hit(cachedDeckRect) || hit(cachedMixerRect) || hit(cached303Rect) || hit(cachedMidiRect) || hit(cachedClipRect) || hit(cached909Rect);
     }
 
     return {

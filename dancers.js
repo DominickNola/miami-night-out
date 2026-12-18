@@ -4186,7 +4186,7 @@
       for (const d of dancers) {
         d.moveIdx = moveIdx;
       }
-      if (opts.phraseType === 'VERSE' || opts.phraseType === 'INTRO' || opts.phraseType === 'BUILD' || opts.phraseType === 'BREAKDOWN') {
+      if (opts.phraseType === 'VERSE' || opts.phraseType === 'CHORUS' || opts.phraseType === 'INTRO' || opts.phraseType === 'BUILD' || opts.phraseType === 'BREAKDOWN') {
         const masterPool = ['HOUSE', '2-STEP', 'SHIMMY', 'SALSA-SHUFFLE', 'MOONWALK', 'ARMS', 'R-CLAP', 'L-CLAP'];
         const groovePool = masterPool.filter(m => isMoveAllowed(m, choreo.noClap, choreo.noKick));
         if (groovePool.length > 0) {

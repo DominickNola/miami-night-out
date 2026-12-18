@@ -5026,34 +5026,41 @@
     return { energy, strobeMul: 1.0, strobeFlash: false, isChaos: true, chaosLevel, isFeels: false, feelsSolid: false, feelsTint: null, barIn16 };
   }
 
-  function drawClubSpaceLights(scene, clockSnap, dancerFloorY, stageScale, dancers, lightsMode, chaosState) {
+  function drawClubSpaceLights(scene, clockSnap, dancerFloorY, stageScale, dancers, lightsMode, chaosState, fxState) {
+    const sfx = fxState && fxState.synthFx;
     const barIn16 = clockSnap.totalBars % 16;
-    const kickPunch = Math.pow(1.0 - clockSnap.beatPhase, 3.0);
+    const rawKick = Math.pow(1.0 - clockSnap.beatPhase, 3.0);
     const isSnare = (clockSnap.beatInBar === 1 || clockSnap.beatInBar === 3);
-    const snareSnap = isSnare ? Math.pow(1.0 - clockSnap.beatPhase, 3.2) : 0.0;
+    const rawSnare = isSnare ? Math.pow(1.0 - clockSnap.beatPhase, 3.2) : 0.0;
+    const kickPunch = sfx ? Math.max(rawKick * 0.35, sfx.drumKick) : rawKick;
+    const snareSnap = sfx ? Math.max(rawSnare * 0.35, sfx.drumClap) : rawSnare;
 
     const baseEnergy = resolveEffectEnergy(lightsMode, barIn16, kickPunch, snareSnap);
     const chaos = resolveChaosProfile(baseEnergy, chaosState, clockSnap.beatPhase, true);
-    const energy = chaos.energy;
+    let energy = chaos.energy;
+    if (sfx && energy > 0) {
+      energy *= (0.72 + sfx.acidCut * 0.56 + sfx.acidAccent * 0.68 + sfx.vu * 0.42 + (sfx.isRoll ? 0.35 : 0));
+    }
     if (energy <= 0) return;
 
     const solid = !!chaos.feelsSolid;
-    const k = solid ? 0 : kickPunch;
-    const sn = solid ? 0 : snareSnap;
+    const k = solid ? (sfx ? sfx.drumKick * 0.5 : 0) : kickPunch;
+    const sn = solid ? (sfx ? sfx.drumClap * 0.5 : 0) : snareSnap;
     const isLightScene = scene && scene.palette && scene.palette.dancerStyle === 'ink';
     const sceneVis = isLightScene ? 0.72 : 1.0;
     const totalBeats = clockSnap.totalBeats;
     const fixtureY = Math.max(46 * stageScale, height * 0.062);
 
-    // Overhead haze wash (solid calm glow in FEELS: SOLID, gentle breath in FEELS: ON, strobe in Chaos)
-    if ((energy >= 0.8 || chaos.isChaos || chaos.isFeels) && !isLightScene) {
-      const washCol = chaos.strobeFlash
+    // Overhead haze wash (solid calm glow in FEELS: SOLID, gentle breath in FEELS: ON, strobe in Chaos or 303 Accent Scream)
+    if ((energy >= 0.8 || chaos.isChaos || chaos.isFeels || (sfx && sfx.acidAccent > 0.55)) && !isLightScene) {
+      const sfxColIdx = sfx ? (Math.floor(sfx.acidPitch * 4 + (sfx.acidAccent > 0.6 ? 2 : 0)) % SPACE_COLORS.length) : 0;
+      const washCol = (chaos.strobeFlash || (sfx && sfx.isRoll))
         ? [245, 248, 255]
-        : (chaos.isFeels ? (chaos.feelsTint || [166, 98, 255]) : SPACE_COLORS[(Math.floor(totalBeats / 8) + 1) % 3]);
+        : (chaos.isFeels ? (chaos.feelsTint || [166, 98, 255]) : SPACE_COLORS[sfx ? sfxColIdx : ((Math.floor(totalBeats / 8) + 1) % 3)]);
       noStroke();
-      const washAlpha = chaos.strobeFlash
-        ? (16 + chaos.barIn16 * 1.8)
-        : (solid ? 24 : (chaos.isFeels ? (14 + Math.sin(totalBeats * HALF_PI) * 5) : (10 + k * 14) * energy));
+      const washAlpha = (chaos.strobeFlash || (sfx && sfx.isRoll))
+        ? (16 + chaos.barIn16 * 1.8 + (sfx ? sfx.acidAccent * 14 : 0))
+        : (solid ? 24 : (chaos.isFeels ? (14 + Math.sin(totalBeats * HALF_PI) * 5) : (10 + k * 14 + (sfx ? sfx.acidAccent * 18 : 0)) * Math.min(1.6, energy)));
       fill(washCol[0], washCol[1], washCol[2], washAlpha);
       rectMode(CORNER);
       rect(0, 0, width, dancerFloorY);
@@ -5066,22 +5073,24 @@
 
     for (let i = 0; i < 3; i++) {
       const fx = fixtureXs[i];
+      const sfxSpeed = sfx ? (0.35 + sfx.acidCut * 0.55 + (sfx.isRoll ? 0.9 : 0)) : 0;
       const sweep = solid
         ? Math.sin(totalBeats * 0.14 + i * 2.1) * 32 * stageScale
-        : Math.sin(totalBeats * (0.45 + energy * 0.25) + i * 2.1) * (24 + energy * 18) * stageScale;
+        : Math.sin(totalBeats * (0.45 + energy * 0.25 + sfxSpeed) + i * 2.1) * (24 + energy * 18) * stageScale;
       const tx = width * (targets[i] || (0.24 + i * 0.26)) + sweep * 0.65;
-      const spread = (54 + energy * 24 + k * 18) * stageScale;
+      const spread = (54 + energy * 24 + k * 18 + (sfx ? sfx.acidAccent * 28 : 0)) * stageScale;
 
       let col;
-      if (solid) {
+      if (solid && !sfx) {
         const cPos = ((totalBeats / 16.0) + i * 0.45) % SPACE_COLORS.length;
         const cA = SPACE_COLORS[Math.floor(cPos)];
         const cB = SPACE_COLORS[(Math.floor(cPos) + 1) % SPACE_COLORS.length];
         const f = cPos - Math.floor(cPos);
         col = [lerp(cA[0], cB[0], f), lerp(cA[1], cB[1], f), lerp(cA[2], cB[2], f)];
       } else {
-        const colorIdx = (Math.floor(totalBeats / 4) + i) % 4;
-        col = (chaos.strobeFlash || (clockSnap.beatInBar === 0 && energy > 1.05 && k > 0.45))
+        const pitchShift = sfx ? Math.floor(sfx.acidPitch * 4 + (sfx.acidAccent > 0.65 ? 1 : 0)) : 0;
+        const colorIdx = (Math.floor(totalBeats / 4) + i + pitchShift) % 4;
+        col = (chaos.strobeFlash || (sfx && sfx.isRoll) || (sfx && sfx.acidAccent > 0.85 && sfx.drumKick > 0.5) || (clockSnap.beatInBar === 0 && energy > 1.05 && k > 0.45))
           ? [245, 248, 255]
           : SPACE_COLORS[colorIdx];
       }
@@ -5179,15 +5188,18 @@
     line(x, y - arm * 0.6, x, y + arm * 0.6);
   }
 
-  function drawClubSpaceLasers(scene, clockSnap, dancerFloorY, stageScale, laserMode, pass, chaosState) {
+  function drawClubSpaceLasers(scene, clockSnap, dancerFloorY, stageScale, laserMode, pass, chaosState, fxState) {
+    const sfx = fxState && fxState.synthFx;
     const isFrontPass = pass === 'front';
     const barIn16 = clockSnap.totalBars % 16;
     const totalBeats = clockSnap.totalBeats;
     const beatInBar = clockSnap.beatInBar;
     const beatPhase = clockSnap.beatPhase;
-    const kickPunch = Math.pow(1.0 - beatPhase, 3.0);
+    const rawKick = Math.pow(1.0 - beatPhase, 3.0);
     const isSnare = (beatInBar === 1 || beatInBar === 3);
-    const snareSnap = isSnare ? Math.pow(1.0 - beatPhase, 3.2) : 0.0;
+    const rawSnare = isSnare ? Math.pow(1.0 - beatPhase, 3.2) : 0.0;
+    const kickPunch = sfx ? Math.max(rawKick * 0.35, sfx.drumKick) : rawKick;
+    const snareSnap = sfx ? Math.max(rawSnare * 0.35, sfx.drumClap) : rawSnare;
 
     const baseEnergy = resolveEffectEnergy(laserMode, barIn16, kickPunch, snareSnap);
     const chaos = resolveChaosProfile(baseEnergy, chaosState, beatPhase, false);
@@ -5197,24 +5209,26 @@
     const isLightScene = scene && scene.palette && scene.palette.dancerStyle === 'ink';
     const vis = isLightScene ? 0.80 : 1.0;
     const solidLasers = !!chaos.feelsSolid;
-    const lk = solidLasers ? 0 : kickPunch;
-    const ls = solidLasers ? 0 : snareSnap;
+    const lk = solidLasers ? (sfx ? sfx.drumKick * 0.5 : 0) : kickPunch;
+    const ls = solidLasers ? (sfx ? sfx.drumClap * 0.5 : 0) : snareSnap;
     const atmosScatter = Math.min(0.85, atmosFx.smokeLevel * 0.36 + atmosFx.cryoLevel * 0.48);
-    const beamAlpha = (145 + lk * 75 + ls * 35) * Math.min(1.25, energy * 0.92) * chaos.strobeMul * vis * (1.0 + atmosScatter * 0.28);
-    const scatterScale = 1.0 + atmosScatter * 0.45;
+    const sfxLaserGain = sfx ? (0.58 + sfx.acidCut * 0.72 + sfx.acidAccent * 0.62 + sfx.clipVu * 0.45 + (sfx.isRoll ? 0.45 : 0)) : 1.0;
+    const beamAlpha = (145 + lk * 75 + ls * 35) * Math.min(1.25, energy * 0.92) * chaos.strobeMul * vis * (1.0 + atmosScatter * 0.28) * sfxLaserGain;
+    const scatterScale = 1.0 + atmosScatter * 0.45 + (sfx ? sfx.acidAccent * 0.28 : 0);
 
     // 3 sleek compact laser projectors: Left wing, Center overhead, Right wing
     const pLeft = { x: width * 0.12, y: Math.max(52 * stageScale, height * 0.072) };
     const pCenter = { x: width * 0.50, y: Math.max(46 * stageScale, height * 0.058) };
     const pRight = { x: width * 0.88, y: Math.max(52 * stageScale, height * 0.072) };
 
-    const barColIdx = Math.floor(barIn16 / 2) % SPACE_COLORS.length;
-    const primaryCol = chaos.strobeFlash ? [255, 255, 255] : SPACE_COLORS[barColIdx];
+    const barColIdx = (Math.floor(barIn16 / 2) + (sfx ? Math.floor(sfx.acidPitch * 4) : 0)) % SPACE_COLORS.length;
+    const primaryCol = (chaos.strobeFlash || (sfx && sfx.isRoll)) ? [255, 255, 255] : SPACE_COLORS[barColIdx];
     const secondaryCol = chaos.strobeFlash ? SPACE_COLORS[1] : SPACE_COLORS[(barColIdx + 1) % SPACE_COLORS.length];
     const accentCol = chaos.strobeFlash ? [255, 255, 255] : SPACE_COLORS[(barColIdx + 3) % SPACE_COLORS.length];
 
-    // Front-to-back Z-depth pan: 0.0 = back at DJ booth, 0.5 = over crew, 1.0 = coming right at viewer/screen
-    const panSpeed = solidLasers ? 0.22 : (barIn16 >= 14 ? 0.95 : (barIn16 >= 8 && barIn16 < 12 ? 0.68 : 0.44));
+    // Front-to-back Z-depth pan: modulated smoothly by 303 cutoff + roll
+    const sfxPanMul = sfx ? (0.75 + sfx.acidCut * 0.85 + (sfx.isRoll ? 0.75 : 0)) : 1.0;
+    const panSpeed = (solidLasers ? 0.22 : (barIn16 >= 14 ? 0.95 : (barIn16 >= 8 && barIn16 < 12 ? 0.68 : 0.44))) * sfxPanMul;
     const zCenter = 0.5 + 0.5 * Math.sin(totalBeats * panSpeed);
     const zWings = 0.5 + 0.5 * Math.sin(totalBeats * panSpeed + 1.85);
 
@@ -5792,19 +5806,60 @@
 
   let lastAtmosFrameInfo = null;
 
+  function drawSynthCircusHorizon(dancerFloorY, stageScale, sfx) {
+    if (!sfx || !sfx.active) return;
+    const colA = SPACE_COLORS[Math.floor(sfx.acidPitch * 3.99) % SPACE_COLORS.length];
+    const colB = SPACE_COLORS[(Math.floor(sfx.acidPitch * 3.99) + 2) % SPACE_COLORS.length];
+    const yFloor = dancerFloorY + 2 * stageScale;
+    const energy = Math.min(1.4, sfx.acidStep * 0.6 + sfx.acidAccent * 0.8 + sfx.drumKick * 0.5 + sfx.clipVu * 0.8);
+    if (energy <= 0.02) return;
+
+    push();
+    // Glowing synth-reactive horizon ribbon & corner strobe pips across every scene
+    noFill();
+    stroke(colA[0], colA[1], colA[2], Math.min(220, 45 + energy * 110));
+    strokeWeight((1.6 + sfx.acidCut * 2.4 + sfx.acidAccent * 2.2) * stageScale);
+    const waveAmp = (4 + sfx.acidAccent * 14 + sfx.drumKick * 8 + sfx.clipVu * 12) * stageScale;
+    const t = millis() * 0.008;
+    beginShape();
+    for (let i = 0; i <= 24; i++) {
+      const f = i / 24;
+      const x = lerp(width * 0.06, width * 0.94, f);
+      const bell = Math.sin(f * Math.PI);
+      const dy = Math.sin(f * TWO_PI * (2 + Math.round(sfx.acidCut * 3)) + t) * waveAmp * bell;
+      vertex(x, yFloor + dy);
+    }
+    endShape();
+
+    if (sfx.acidAccent > 0.45 || sfx.drumClap > 0.45 || sfx.clipVu > 0.35) {
+      noStroke();
+      const pipA = Math.min(230, (sfx.acidAccent * 180 + sfx.drumClap * 140 + sfx.clipVu * 160));
+      fill(colB[0], colB[1], colB[2], pipA * 0.45);
+      circle(width * 0.08, yFloor - 18 * stageScale, (20 + sfx.acidAccent * 22) * stageScale);
+      circle(width * 0.92, yFloor - 18 * stageScale, (20 + sfx.clipVu * 22 + sfx.drumClap * 18) * stageScale);
+      fill(255, 255, 255, pipA * 0.8);
+      circle(width * 0.08, yFloor - 18 * stageScale, 7 * stageScale);
+      circle(width * 0.92, yFloor - 18 * stageScale, 7 * stageScale);
+    }
+    pop();
+  }
+
   function renderClubSpaceAtmosphere(scene, clockSnap, dancerFloorY, stageScale, dancers, lightsMode, laserMode, chaosState, fxState) {
     lastAtmosFrameInfo = updateAtmosphereParticles(clockSnap, dancerFloorY, stageScale, chaosState, fxState);
-    drawClubSpaceLights(scene, clockSnap, dancerFloorY, stageScale, dancers, lightsMode, chaosState);
+    drawClubSpaceLights(scene, clockSnap, dancerFloorY, stageScale, dancers, lightsMode, chaosState, fxState);
     drawClubSmokeLayer(scene, clockSnap, dancerFloorY, stageScale, 'back', lastAtmosFrameInfo, fxState);
     drawClubCryoLayer(scene, clockSnap, dancerFloorY, stageScale, 'back', lastAtmosFrameInfo, fxState);
-    drawClubSpaceLasers(scene, clockSnap, dancerFloorY, stageScale, laserMode, 'back', chaosState);
+    drawClubSpaceLasers(scene, clockSnap, dancerFloorY, stageScale, laserMode, 'back', chaosState, fxState);
   }
 
   function renderClubSpaceForegroundLasers(scene, clockSnap, dancerFloorY, stageScale, laserMode, chaosState, fxState) {
     if (scene && scene.id === 'BEACH') {
       drawBeachForegroundGrill(clockSnap ? clockSnap.totalBeats : 0, stageScale);
     }
-    drawClubSpaceLasers(scene, clockSnap, dancerFloorY, stageScale, laserMode, 'front', chaosState);
+    drawClubSpaceLasers(scene, clockSnap, dancerFloorY, stageScale, laserMode, 'front', chaosState, fxState);
+    if (fxState && fxState.synthFx) {
+      drawSynthCircusHorizon(dancerFloorY, stageScale, fxState.synthFx);
+    }
     if (lastAtmosFrameInfo) {
       drawClubCryoLayer(scene, clockSnap, dancerFloorY, stageScale, 'front', lastAtmosFrameInfo, fxState);
       drawClubSmokeLayer(scene, clockSnap, dancerFloorY, stageScale, 'front', lastAtmosFrameInfo, fxState);

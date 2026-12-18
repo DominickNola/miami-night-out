@@ -418,7 +418,7 @@ function handleCanvasTap(tapX) {
 }
 
 function evaluateActiveTrackCues(clockSnap) {
-  if (cueLab && cueLab.state.isPlaying) return;
+  if (cueLab && (cueLab.state.isOpen || stageState.cueLabPlaying)) return;
   const activeTrackId = manifestStore.store.activeTrackId || stageState.trackId;
   if (!activeTrackId || clock.state.manualOverride) return;
 
@@ -454,20 +454,16 @@ function draw() {
 
   let snap = clock.tick(nowMs);
   if (cueFrame && cueFrame.isPlaying) {
-    if (!cueFrame.isSyncedToGlobal) {
-      const barChanged = cueFrame.totalBars !== lastCueLabBar;
-      lastCueLabBar = cueFrame.totalBars;
-      snap = Object.assign({}, snap, {
-        bpm: cueFrame.bpm,
-        totalBeats: cueFrame.totalBeats,
-        beatPhase: cueFrame.beatPhase,
-        beatInBar: cueFrame.beatInBar,
-        totalBars: cueFrame.totalBars,
-        barChanged
-      });
-    } else {
-      lastCueLabBar = -1;
-    }
+    const barChanged = cueFrame.totalBars !== lastCueLabBar;
+    lastCueLabBar = cueFrame.totalBars;
+    snap = Object.assign({}, snap, {
+      bpm: cueFrame.bpm,
+      totalBeats: cueFrame.totalBeats,
+      beatPhase: cueFrame.beatPhase,
+      beatInBar: cueFrame.beatInBar,
+      totalBars: cueFrame.totalBars,
+      barChanged
+    });
     if (cueFrame.triggeredCue) {
       applyCueLabCue(cueFrame.triggeredCue, snap.totalBars);
     }
@@ -476,7 +472,7 @@ function draw() {
   }
 
   const deltaBeats = snap.totalBeats - prevMasterBeats;
-  if (cueFrame && cueFrame.isPlaying && !cueFrame.isSyncedToGlobal && cueFrame.loopLenBeats > 0 && deltaBeats < -0.5) {
+  if (cueFrame && cueFrame.isPlaying && cueFrame.loopLenBeats > 0 && deltaBeats < -0.5) {
     danceBeats += Math.max(0, deltaBeats + cueFrame.loopLenBeats) * stageState.breakScale;
   } else if (deltaBeats < 0 || deltaBeats > 2.0) {
     danceBeats = snap.totalBeats * stageState.breakScale;
@@ -514,6 +510,10 @@ function draw() {
 
   if (choreo.flashPulse > 0) {
     choreo.flashPulse = Math.max(0, choreo.flashPulse - 0.045);
+  }
+  const synthFx = (cueFrame && cueFrame.synthFx && cueFrame.synthFx.active) ? cueFrame.synthFx : null;
+  if (synthFx && (synthFx.isRoll || synthFx.acidAccent > 0.86)) {
+    choreo.flashPulse = Math.max(choreo.flashPulse, synthFx.isRoll ? 0.48 : 0.26);
   }
 
   hud.syncBeatFlash(snap.beatInBar, snap.beatPhase);
@@ -582,7 +582,8 @@ function draw() {
     laserMode: stageState.laserMode,
     smokeMode: stageState.smokeMode,
     cryoMode: stageState.cryoMode,
-    cryoBlastMs: stageState.cryoBlastMs
+    cryoBlastMs: stageState.cryoBlastMs,
+    synthFx
   };
 
   if (StageRenderer.renderClubSpaceAtmosphere) {
@@ -661,7 +662,7 @@ function draw() {
       stageScale,
       snap.totalBars,
       scene,
-      stageState.looseness,
+      Math.min(1.0, stageState.looseness + (synthFx ? (synthFx.acidAccent * 0.16 + synthFx.drumKick * 0.10 + synthFx.clipVu * 0.12) : 0)),
       { masterTotalBeats: snap.totalBeats, mjBeats, salsaBeats, isSalsaLine: choreo.salsaLineMode, chaosBar, chaosLevel: choreo.chaosLevel || 1, chaosBeats, feelsBar, feelsBeats, feelsLevel: choreo.feelsLevel, showJnco }
     );
   }

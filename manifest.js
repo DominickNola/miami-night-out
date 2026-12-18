@@ -239,6 +239,21 @@
       randomDanceCursor: 0
     };
 
+    function normalizeTrackEntry(entry) {
+      if (!isPlainObject(entry) || !Array.isArray(entry.cues)) return entry;
+      entry._sortedCues = entry.cues
+        .filter(isPlainObject)
+        .slice()
+        .sort((a, b) => ((a.bar || 0) * 4 + (a.beat || 0)) - ((b.bar || 0) * 4 + (b.beat || 0)));
+      return entry;
+    }
+
+    if (isPlainObject(store.config.trackCueMaps)) {
+      for (const tk of Object.keys(store.config.trackCueMaps)) {
+        normalizeTrackEntry(store.config.trackCueMaps[tk]);
+      }
+    }
+
     function mergeScenePatch(sceneId, patch) {
       if (typeof sceneId !== 'string' || !sceneId.trim() || !isPlainObject(patch)) return null;
       const existing = store.config.scenes[sceneId] || {
@@ -331,7 +346,7 @@
       if (isPlainObject(raw.trackCueMaps)) {
         for (const trackKey of Object.keys(raw.trackCueMaps)) {
           if (isPlainObject(raw.trackCueMaps[trackKey])) {
-            store.config.trackCueMaps[trackKey] = raw.trackCueMaps[trackKey];
+            store.config.trackCueMaps[trackKey] = normalizeTrackEntry(raw.trackCueMaps[trackKey]);
           }
         }
       }
@@ -397,12 +412,11 @@
         return null;
       }
 
-      const sorted = entry.cues
-        .filter(isPlainObject)
-        .slice()
-        .sort((a, b) => ((a.bar || 0) * 4 + (a.beat || 0)) - ((b.bar || 0) * 4 + (b.beat || 0)));
+      const sorted = Array.isArray(entry._sortedCues) && entry._sortedCues.length === entry.cues.length
+        ? entry._sortedCues
+        : normalizeTrackEntry(entry)._sortedCues;
 
-      if (sorted.length === 0) return null;
+      if (!sorted || sorted.length === 0) return null;
 
       let effectiveBar = totalBars;
       const lastCueBar = sorted[sorted.length - 1].bar || 0;
