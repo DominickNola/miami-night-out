@@ -20,6 +20,7 @@
 
   function createHUD(handlers) {
     const hudContainer = createDiv('');
+    if (hudContainer.elt) hudContainer.elt.classList.add('stage-hud-bar');
     hudContainer.position(14, 14);
     hudContainer.style('display', 'flex');
     hudContainer.style('flex-wrap', 'wrap');
@@ -35,9 +36,9 @@
       el.style('color', textCol);
       el.style('border', `1px solid ${borderCol}`);
       el.style('border-radius', '18px');
-      el.style('padding', '7px 11px');
+      el.style('padding', '7px 12px');
       el.style('font-family', 'monospace');
-      el.style('font-size', '12px');
+      el.style('font-size', '13.5px');
       el.style('font-weight', 'bold');
       el.style('backdrop-filter', 'blur(4px)');
       el.style('cursor', 'pointer');
@@ -104,6 +105,10 @@
     styleBtn(btnFeels, 'rgba(0, 240, 255, 0.5)', '#00f0ff');
     bindTap(btnFeels, handlers.onToggleFeels);
 
+    const btnSalsa = createButton('SALSA');
+    styleBtn(btnSalsa, 'rgba(0, 240, 255, 0.5)', '#00f0ff');
+    bindTap(btnSalsa, handlers.onToggleSalsaLine);
+
     const btnLights = createButton('LIGHTS: OFF');
     styleBtn(btnLights, 'rgba(0, 240, 255, 0.5)', '#00f0ff');
     bindTap(btnLights, handlers.onCycleLights);
@@ -128,113 +133,155 @@
     styleBtn(btnOverride, 'rgba(255, 255, 255, 0.25)', '#f5f8ff');
     bindTap(btnOverride, handlers.onToggleOverride);
 
+    const btnCueLab = createButton('CUE LAB');
+    styleBtn(btnCueLab, 'rgba(255, 46, 136, 0.72)', '#ff70d8');
+    bindTap(btnCueLab, handlers.onToggleCueLab);
+
     let lastBeatFlash = null;
+
+    function getHudPalette(isLightScene) {
+      const sk = global.StageSkinActive;
+      const bg = sk ? sk.hudBg : 'rgba(10, 12, 18, 0.78)';
+      const border = sk ? sk.hudBorder : 'rgba(0, 240, 255, 0.5)';
+      const text = sk ? sk.hudText : '#00f0ff';
+      const gold = isLightScene && !(sk && sk.isLight) ? '#fff3b0' : (sk ? sk.hudAlt : '#ffc323');
+      const pink = sk ? sk.hudPink : '#ff70d8';
+      const activeBg = sk && sk.isLight
+        ? 'rgba(0, 122, 255, 0.16)'
+        : (isLightScene ? 'rgba(15, 20, 30, 0.88)' : (sk ? sk.goldBg : 'rgba(255, 195, 35, 0.22)'));
+      const pinkBg = sk && sk.isLight ? 'rgba(217, 45, 84, 0.14)' : (sk ? sk.accentBBg : 'rgba(255, 42, 185, 0.24)');
+      const font = sk ? sk.font : 'monospace';
+      return { bg, border, text, gold, pink, activeBg, pinkBg, font, sk };
+    }
 
     function syncStaticUI(stageState, choreo, clockState, scene) {
       const isLightScene = scene && scene.palette && scene.palette.dancerStyle === 'ink';
+      const p = getHudPalette(isLightScene);
 
+      const allBtns = [btnMinus, lblBpm, btnPlus, btnBeat1, btnLock, btnUnisonHouse, btnPattern, btnMj, btnTheme, btnRandom, btnCameos, btnLoose, btnBreak, btnChaos, btnFeels, btnSalsa, btnLights, btnLaser, btnSmoke, btnCryo, btnJnco, btnOverride, btnCueLab];
+      for (const b of allBtns) b.style('font-family', p.font);
+
+      const setIdle = (el, borderCol, textCol) => {
+        el.style('border', `1px solid ${borderCol || p.border}`);
+        el.style('color', textCol || p.text);
+        el.style('background', p.bg);
+      };
+
+      setIdle(btnMinus);
+      setIdle(btnPlus);
+      setIdle(btnRandom);
       lblBpm.html(`${Math.round(clockState.bpm)} BPM`);
+      setIdle(lblBpm, p.border, p.sk && p.sk.isLight ? '#161b24' : '#f5f8ff');
+      btnBeat1.style('border', `1px solid ${p.gold}`);
+      btnBeat1.style('color', p.gold);
+      btnBeat1.style('background', p.bg);
       btnTheme.html(`THEME: ${stageState.sceneId}`);
+      setIdle(btnTheme, p.gold, p.gold);
 
       if (choreo.isLocked) {
         btnLock.html('LOCKED');
-        btnLock.style('border', '1px solid rgba(255, 195, 35, 0.85)');
-        btnLock.style('color', isLightScene ? '#fff3b0' : '#ffc323');
-        btnLock.style('background', isLightScene ? 'rgba(15, 20, 30, 0.88)' : 'rgba(255, 195, 35, 0.18)');
+        btnLock.style('border', `1px solid ${p.gold}`);
+        btnLock.style('color', p.gold);
+        btnLock.style('background', p.activeBg);
       } else {
         btnLock.html('UNLOCKED');
-        btnLock.style('border', '1px solid rgba(0, 240, 255, 0.5)');
-        btnLock.style('color', '#00f0ff');
-        btnLock.style('background', 'rgba(10, 12, 18, 0.78)');
+        setIdle(btnLock);
       }
 
       if (choreo.pendingUnisonHouse) {
         btnUnisonHouse.html('ARMED: HOUSE');
-        btnUnisonHouse.style('border', '1px solid rgba(255, 195, 35, 0.9)');
-        btnUnisonHouse.style('color', isLightScene ? '#fff3b0' : '#ffc323');
-        btnUnisonHouse.style('background', isLightScene ? 'rgba(15, 20, 30, 0.88)' : 'rgba(255, 195, 35, 0.22)');
+        btnUnisonHouse.style('border', `1px solid ${p.gold}`);
+        btnUnisonHouse.style('color', p.gold);
+        btnUnisonHouse.style('background', p.activeBg);
       } else {
         btnUnisonHouse.html('UNISON HOUSE');
-        btnUnisonHouse.style('border', '1px solid rgba(0, 240, 255, 0.5)');
-        btnUnisonHouse.style('color', '#00f0ff');
-        btnUnisonHouse.style('background', 'rgba(10, 12, 18, 0.78)');
+        setIdle(btnUnisonHouse);
       }
 
       if (choreo.pendingPattern || choreo.patternMode) {
         btnPattern.html(choreo.pendingPattern ? 'ARMED: PATTERN' : 'PATTERN: ON');
-        btnPattern.style('border', '1px solid rgba(255, 195, 35, 0.95)');
-        btnPattern.style('color', isLightScene ? '#fff3b0' : '#ffc323');
-        btnPattern.style('background', isLightScene ? 'rgba(15, 20, 30, 0.88)' : 'rgba(255, 195, 35, 0.22)');
+        btnPattern.style('border', `1px solid ${p.gold}`);
+        btnPattern.style('color', p.gold);
+        btnPattern.style('background', p.activeBg);
       } else {
         btnPattern.html('PATTERN');
-        btnPattern.style('border', '1px solid rgba(0, 240, 255, 0.5)');
-        btnPattern.style('color', '#00f0ff');
-        btnPattern.style('background', 'rgba(10, 12, 18, 0.78)');
+        setIdle(btnPattern);
       }
 
       if (choreo.pendingMj || choreo.mjMode) {
         btnMj.html(choreo.pendingMj ? 'ARMED: MJ' : 'MJ: ON');
-        btnMj.style('border', '1px solid rgba(255, 195, 35, 0.95)');
-        btnMj.style('color', isLightScene ? '#fff3b0' : '#ffc323');
-        btnMj.style('background', isLightScene ? 'rgba(15, 20, 30, 0.88)' : 'rgba(255, 195, 35, 0.22)');
+        btnMj.style('border', `1px solid ${p.gold}`);
+        btnMj.style('color', p.gold);
+        btnMj.style('background', p.activeBg);
       } else {
         btnMj.html('MJ');
-        btnMj.style('border', '1px solid rgba(0, 240, 255, 0.5)');
-        btnMj.style('color', '#00f0ff');
-        btnMj.style('background', 'rgba(10, 12, 18, 0.78)');
+        setIdle(btnMj);
       }
 
       btnCameos.html(`CAMEOS: ${stageState.showCameos ? 'ON' : 'OFF'}`);
-      btnCameos.style('border', stageState.showCameos
-        ? '1px solid rgba(255, 195, 35, 0.9)'
-        : '1px solid rgba(0, 240, 255, 0.5)');
-      btnCameos.style('color', stageState.showCameos ? (isLightScene ? '#fff3b0' : '#ffc323') : '#00f0ff');
+      if (stageState.showCameos) {
+        btnCameos.style('border', `1px solid ${p.gold}`);
+        btnCameos.style('color', p.gold);
+        btnCameos.style('background', p.activeBg);
+      } else {
+        setIdle(btnCameos);
+      }
 
       const loosePct = Math.round(stageState.looseness * 100);
       btnLoose.html(`LOOSE: ${loosePct}%`);
-      btnLoose.style('color', loosePct > 0 ? '#ffc323' : '#00f0ff');
+      setIdle(btnLoose, loosePct > 0 ? p.gold : p.border, loosePct > 0 ? p.gold : p.text);
 
       const breakLabels = ['BREAK', 'BREAK: 1/2', 'BREAK: 1/4', 'BREAK: 1/8'];
       const bIdx = typeof stageState.breakStep === 'number' ? stageState.breakStep : 0;
       btnBreak.html(breakLabels[bIdx] || 'BREAK');
       if (bIdx > 0) {
-        btnBreak.style('border', '1px solid rgba(255, 195, 35, 0.95)');
-        btnBreak.style('color', isLightScene ? '#fff3b0' : '#ffc323');
-        btnBreak.style('background', isLightScene ? 'rgba(15, 20, 30, 0.88)' : 'rgba(255, 195, 35, 0.22)');
+        btnBreak.style('border', `1px solid ${p.gold}`);
+        btnBreak.style('color', p.gold);
+        btnBreak.style('background', p.activeBg);
       } else {
-        btnBreak.style('border', '1px solid rgba(0, 240, 255, 0.5)');
-        btnBreak.style('color', '#00f0ff');
-        btnBreak.style('background', 'rgba(10, 12, 18, 0.78)');
+        setIdle(btnBreak);
       }
 
       if (choreo.pendingChaos || choreo.chaosMode) {
-        btnChaos.html(choreo.pendingChaos ? 'ARMED: CHAOS' : 'CHAOS: ON');
-        btnChaos.style('border', '1px solid rgba(255, 65, 190, 0.95)');
-        btnChaos.style('color', isLightScene ? '#fff3b0' : '#ff70d8');
-        btnChaos.style('background', isLightScene ? 'rgba(15, 20, 30, 0.88)' : 'rgba(255, 42, 185, 0.24)');
+        const cLv = choreo.pendingChaos ? (choreo.pendingChaosLevel || 1) : (choreo.chaosLevel || 1);
+        const cLabel = choreo.pendingChaos
+          ? (cLv === 3 ? 'ARMED: STOMP' : (cLv === 2 ? 'ARMED: WIND' : 'ARMED: CHAOS'))
+          : (cLv === 3 ? 'CHAOS: STOMP' : (cLv === 2 ? 'CHAOS: WIND' : 'CHAOS: ON'));
+        btnChaos.html(cLabel);
+        btnChaos.style('border', `1px solid ${p.pink}`);
+        btnChaos.style('color', p.pink);
+        btnChaos.style('background', p.pinkBg);
       } else {
         btnChaos.html('CHAOS');
-        btnChaos.style('border', '1px solid rgba(0, 240, 255, 0.5)');
-        btnChaos.style('color', '#00f0ff');
-        btnChaos.style('background', 'rgba(10, 12, 18, 0.78)');
+        setIdle(btnChaos);
       }
 
       if (choreo.pendingFeels || choreo.feelsMode) {
         const lvl = choreo.pendingFeels ? (choreo.pendingFeelsLevel || 1) : (choreo.feelsLevel || 1);
+        const feelsNames = { 1: 'ON', 2: 'SOLID', 3: 'HUG', 4: 'NOD', 5: 'SWAY', 6: 'RISE' };
+        const fTag = feelsNames[lvl] || 'ON';
         const label = choreo.pendingFeels
-          ? (lvl >= 3 ? 'ARMED: HUG' : (lvl === 2 ? 'ARMED: SOLID' : 'ARMED: FEELS'))
-          : (lvl >= 3 ? 'FEELS: HUG' : (lvl === 2 ? 'FEELS: SOLID' : 'FEELS: ON'));
+          ? (lvl === 1 ? 'ARMED: FEELS' : `ARMED: ${fTag}`)
+          : `FEELS: ${fTag}`;
         btnFeels.html(label);
         btnFeels.style('border', lvl >= 3
           ? '1px solid rgba(255, 165, 225, 0.95)'
           : (lvl === 2 ? '1px solid rgba(255, 212, 128, 0.95)' : '1px solid rgba(196, 146, 255, 0.95)'));
-        btnFeels.style('color', isLightScene ? '#fff3b0' : (lvl >= 3 ? '#ffd8f0' : (lvl === 2 ? '#ffe29a' : '#d6b0ff')));
-        btnFeels.style('background', isLightScene ? 'rgba(15, 20, 30, 0.88)' : (lvl >= 3 ? 'rgba(255, 120, 210, 0.28)' : (lvl === 2 ? 'rgba(182, 118, 255, 0.34)' : 'rgba(166, 98, 255, 0.26)')));
+        btnFeels.style('color', p.sk && p.sk.isLight ? '#1a202c' : (isLightScene ? '#fff3b0' : (lvl >= 3 ? '#ffd8f0' : (lvl === 2 ? '#ffe29a' : '#d6b0ff'))));
+        btnFeels.style('background', p.sk && p.sk.isLight ? 'rgba(130, 80, 220, 0.14)' : (isLightScene ? 'rgba(15, 20, 30, 0.88)' : (lvl >= 3 ? 'rgba(255, 120, 210, 0.28)' : (lvl === 2 ? 'rgba(182, 118, 255, 0.34)' : 'rgba(166, 98, 255, 0.26)'))));
       } else {
         btnFeels.html('FEELS');
-        btnFeels.style('border', '1px solid rgba(0, 240, 255, 0.5)');
-        btnFeels.style('color', '#00f0ff');
-        btnFeels.style('background', 'rgba(10, 12, 18, 0.78)');
+        setIdle(btnFeels);
+      }
+
+      if (choreo.pendingSalsaLine || choreo.salsaLineMode) {
+        btnSalsa.html(choreo.pendingSalsaLine ? 'ARMED: SALSA' : 'SALSA: ON');
+        btnSalsa.style('border', '1px solid rgba(255, 112, 74, 0.95)');
+        btnSalsa.style('color', p.sk && p.sk.isLight ? '#c23a1a' : (isLightScene ? '#fff3b0' : '#ff9878'));
+        btnSalsa.style('background', p.sk && p.sk.isLight ? 'rgba(218, 56, 38, 0.14)' : (isLightScene ? 'rgba(15, 20, 30, 0.88)' : 'rgba(218, 56, 38, 0.26)'));
+      } else {
+        btnSalsa.html('SALSA');
+        setIdle(btnSalsa);
       }
 
       const syncEffectPill = (btn, prefix, mode) => {
@@ -243,13 +290,11 @@
         btn.html(`${prefix}: ${val}`);
         if (isActive) {
           const isAuto = val === 'AUTO';
-          btn.style('border', isAuto ? '1px solid rgba(255, 65, 190, 0.95)' : '1px solid rgba(255, 195, 35, 0.95)');
-          btn.style('color', isLightScene ? '#fff3b0' : (isAuto ? '#ff70d8' : '#ffc323'));
-          btn.style('background', isLightScene ? 'rgba(15, 20, 30, 0.88)' : (isAuto ? 'rgba(255, 42, 185, 0.20)' : 'rgba(255, 195, 35, 0.22)'));
+          btn.style('border', `1px solid ${isAuto ? p.pink : p.gold}`);
+          btn.style('color', isAuto ? p.pink : p.gold);
+          btn.style('background', isAuto ? p.pinkBg : p.activeBg);
         } else {
-          btn.style('border', '1px solid rgba(0, 240, 255, 0.5)');
-          btn.style('color', '#00f0ff');
-          btn.style('background', 'rgba(10, 12, 18, 0.78)');
+          setIdle(btn);
         }
       };
       syncEffectPill(btnLights, 'LIGHTS', stageState.lightsMode);
@@ -261,25 +306,35 @@
       const jEngaged = (jMode === 'ON') || (jMode === 'AUTO' && stageState.sceneId === 'TOKYO');
       btnJnco.html(`JNCO: ${jMode}`);
       if (jMode === 'ON' || jEngaged) {
-        btnJnco.style('border', jMode === 'ON' ? '1px solid rgba(255, 195, 35, 0.95)' : '1px solid rgba(255, 65, 190, 0.95)');
-        btnJnco.style('color', isLightScene ? '#fff3b0' : (jMode === 'ON' ? '#ffc323' : '#ff70d8'));
-        btnJnco.style('background', isLightScene ? 'rgba(15, 20, 30, 0.88)' : (jMode === 'ON' ? 'rgba(255, 195, 35, 0.22)' : 'rgba(255, 42, 185, 0.20)'));
+        btnJnco.style('border', `1px solid ${jMode === 'ON' ? p.gold : p.pink}`);
+        btnJnco.style('color', jMode === 'ON' ? p.gold : p.pink);
+        btnJnco.style('background', jMode === 'ON' ? p.activeBg : p.pinkBg);
       } else {
-        btnJnco.style('border', '1px solid rgba(0, 240, 255, 0.5)');
-        btnJnco.style('color', '#00f0ff');
-        btnJnco.style('background', 'rgba(10, 12, 18, 0.78)');
+        setIdle(btnJnco);
+      }
+
+      if (stageState.cueLabOpen || stageState.cueLabPlaying) {
+        btnCueLab.html(stageState.cueLabOpen ? 'CUE LAB: ON' : 'CUE LAB: PLAY');
+        btnCueLab.style('border', `1px solid ${p.text}`);
+        btnCueLab.style('color', p.sk && p.sk.isLight ? '#161b24' : '#ffffff');
+        btnCueLab.style('background', p.sk && p.sk.isLight ? p.activeBg : `linear-gradient(90deg, ${p.activeBg}, ${p.pinkBg})`);
+      } else {
+        btnCueLab.html('CUE LAB');
+        btnCueLab.style('border', `1px solid ${p.pink}`);
+        btnCueLab.style('color', p.pink);
+        btnCueLab.style('background', p.bg);
       }
 
       if (clockState.manualOverride) {
         btnOverride.html('MANUAL LOCK');
-        btnOverride.style('border', '1px solid rgba(255, 195, 35, 0.9)');
-        btnOverride.style('color', '#ffc323');
+        btnOverride.style('border', `1px solid ${p.gold}`);
+        btnOverride.style('color', p.gold);
+        btnOverride.style('background', p.bg);
       } else {
         btnOverride.html(clockState.authority === 'CDJ' ? 'FEED: CDJ' : 'FEED: AUTO');
-        btnOverride.style('border', clockState.authority === 'CDJ'
-          ? '1px solid rgba(0, 240, 255, 0.9)'
-          : '1px solid rgba(255, 255, 255, 0.25)');
-        btnOverride.style('color', clockState.authority === 'CDJ' ? '#00f0ff' : '#f5f8ff');
+        btnOverride.style('border', `1px solid ${clockState.authority === 'CDJ' ? p.text : p.border}`);
+        btnOverride.style('color', clockState.authority === 'CDJ' ? p.text : (p.sk && p.sk.isLight ? '#161b24' : '#f5f8ff'));
+        btnOverride.style('background', p.bg);
       }
     }
 
@@ -287,9 +342,8 @@
       const active = (beatInBar === 0 && beatPhase < 0.16);
       if (active !== lastBeatFlash) {
         lastBeatFlash = active;
-        btnBeat1.style('background', active
-          ? 'rgba(255, 195, 35, 0.35)'
-          : 'rgba(10, 12, 18, 0.78)');
+        const p = getHudPalette(false);
+        btnBeat1.style('background', active ? p.activeBg : p.bg);
       }
     }
 

@@ -1,11 +1,29 @@
 // Modular stick-figure crew choreography, 2D IK solver, progressive looseness, and cameo slots
 
 (function (global) {
-  const MOVES = ['R-CLAP', 'L-CLAP', 'HOUSE', 'FIST', 'SHIMMY', 'JUMP', '2-STEP', 'ARMS', 'MOONWALK', 'SWAP'];
+  const MOVES = ['R-CLAP', 'L-CLAP', 'HOUSE', 'FIST', 'SHIMMY', 'JUMP', '2-STEP', 'ARMS', 'MOONWALK', 'SALSA-SHUFFLE', 'SWAP'];
   const HOUSE_INDEX = MOVES.indexOf('HOUSE');
   const SWAP_INDEX = MOVES.indexOf('SWAP');
+  const SALSA_INDEX = MOVES.indexOf('SALSA-SHUFFLE');
+  const CLAP_MOVES = new Set(['R-CLAP', 'L-CLAP']);
+  const KICK_HEAVY_MOVES = new Set(['JUMP', 'FIST', '2-STEP', 'HOUSE', 'SALSA-SHUFFLE']);
 
-  const PATTERN_CYCLE_MOVES = ['ARMS', 'MOONWALK', '2-STEP', 'SHIMMY', 'FIST', 'R-CLAP', 'L-CLAP'];
+  function isMoveAllowed(moveName, noClap, noKick) {
+    if (noClap && CLAP_MOVES.has(moveName)) return false;
+    if (noKick && KICK_HEAVY_MOVES.has(moveName)) return false;
+    return true;
+  }
+
+  function nextAllowedMoveIndex(fromIdx, noClap, noKick) {
+    let idx = (fromIdx + 1) % MOVES.length;
+    for (let guard = 0; guard < MOVES.length; guard++) {
+      if (isMoveAllowed(MOVES[idx], noClap, noKick)) return idx;
+      idx = (idx + 1) % MOVES.length;
+    }
+    return MOVES.indexOf('SHIMMY');
+  }
+
+  const PATTERN_CYCLE_MOVES = ['ARMS', 'MOONWALK', 'SALSA-SHUFFLE', '2-STEP', 'SHIMMY', 'FIST', 'R-CLAP', 'L-CLAP'];
   const ENTRY_ORDERS = [
     [0, 1, 2], // L -> C -> R
     [1, 2, 0], // C -> R -> L
@@ -32,12 +50,20 @@
       mjOriginBar: 0,
       chaosMode: false,
       pendingChaos: false,
+      chaosLevel: 0,
+      pendingChaosLevel: 0,
       chaosOriginBar: 0,
       feelsMode: false,
       pendingFeels: false,
       feelsLevel: 0,
       pendingFeelsLevel: 0,
       feelsOriginBar: 0,
+      salsaLineMode: false,
+      pendingSalsaLine: false,
+      salsaLineOriginBar: 0,
+      noClap: false,
+      noKick: false,
+      phraseVariety: null,
       randomCursor: 0,
       flashPulse: 0
     };
@@ -47,23 +73,36 @@
     return [
       {
         id: 0, homeXFrac: 0.24, xFrac: 0.24, startXFrac: 0.24, targetXFrac: 0.24,
-        swapStartBar: 0, swapEndBar: 0, swapBars: 4, swapRole: 0,
+        swapStartBar: 0, swapEndBar: 0, swapBars: 4, swapRole: 0, salsaEndBar: 0, salsaOriginBeats: null,
         scale: 0.86, col: COL_CYAN, barsPerMove: 4, barOffset: 0, moveIdx: 6,
         driftSeed: 0.0
       },
       {
         id: 1, homeXFrac: 0.50, xFrac: 0.50, startXFrac: 0.50, targetXFrac: 0.50,
-        swapStartBar: 0, swapEndBar: 0, swapBars: 4, swapRole: 0,
+        swapStartBar: 0, swapEndBar: 0, swapBars: 4, swapRole: 0, salsaEndBar: 0, salsaOriginBeats: null,
         scale: 1.05, col: COL_GOLD, barsPerMove: 2, barOffset: 1, moveIdx: 7,
         driftSeed: 2.1
       },
       {
         id: 2, homeXFrac: 0.76, xFrac: 0.76, startXFrac: 0.76, targetXFrac: 0.76,
-        swapStartBar: 0, swapEndBar: 0, swapBars: 4, swapRole: 0,
+        swapStartBar: 0, swapEndBar: 0, swapBars: 4, swapRole: 0, salsaEndBar: 0, salsaOriginBeats: null,
         scale: 0.86, col: COL_CYAN, barsPerMove: 3, barOffset: 2, moveIdx: 2,
         driftSeed: 4.2
       }
     ];
+  }
+
+  function beginSalsaShuffle(d, currentBar) {
+    d.moveIdx = SALSA_INDEX;
+    d.swapEndBar = 0;
+    d.swapRole = 0;
+    d.salsaEndBar = currentBar + 4;
+    d.salsaOriginBeats = null;
+  }
+
+  function clearSalsaShuffleState(d) {
+    d.salsaEndBar = 0;
+    d.salsaOriginBeats = null;
   }
 
   function resetSwapsOnBeatOne(dancers) {
@@ -75,6 +114,12 @@
       } else {
         d.swapEndBar = 0;
         d.swapRole = 0;
+      }
+      if (MOVES[d.moveIdx] === 'SALSA-SHUFFLE') {
+        d.salsaEndBar = 4;
+        d.salsaOriginBeats = 0;
+      } else {
+        clearSalsaShuffleState(d);
       }
     }
   }
@@ -168,32 +213,57 @@
 
     if (relBar === 0) {
       for (const d of dancers) {
+        if (MOVES[d.moveIdx] === 'SALSA-SHUFFLE' && currentBar < (d.salsaEndBar || 0)) continue;
         d.moveIdx = HOUSE_INDEX;
         d.swapEndBar = 0;
+        clearSalsaShuffleState(d);
+      }
+      return;
+    }
+
+    if (relBar < 4) {
+      for (const d of dancers) {
+        if (MOVES[d.moveIdx] === 'SALSA-SHUFFLE' && currentBar >= (d.salsaEndBar || 0)) {
+          d.moveIdx = HOUSE_INDEX;
+          clearSalsaShuffleState(d);
+        }
       }
       return;
     }
 
     const order = ENTRY_ORDERS[choreo.patternOrderCursor % ENTRY_ORDERS.length];
-    const newMoveName = PATTERN_CYCLE_MOVES[choreo.patternMoveCursor % PATTERN_CYCLE_MOVES.length];
+    let patMoveIdx = choreo.patternMoveCursor % PATTERN_CYCLE_MOVES.length;
+    if (choreo.noClap || choreo.noKick) {
+      for (let guard = 0; guard < PATTERN_CYCLE_MOVES.length; guard++) {
+        if (isMoveAllowed(PATTERN_CYCLE_MOVES[patMoveIdx], choreo.noClap, choreo.noKick)) break;
+        patMoveIdx = (patMoveIdx + 1) % PATTERN_CYCLE_MOVES.length;
+      }
+      choreo.patternMoveCursor = patMoveIdx;
+    }
+    const newMoveName = PATTERN_CYCLE_MOVES[patMoveIdx];
     const newMoveIdx = MOVES.indexOf(newMoveName);
 
-    if (relBar === 4) {
-      const idx = order[0];
-      dancers[idx].moveIdx = newMoveIdx;
-      dancers[idx].swapEndBar = 0;
-    } else if (relBar === 5) {
-      const idx = order[1];
-      dancers[idx].moveIdx = newMoveIdx;
-      dancers[idx].swapEndBar = 0;
-    } else if (relBar === 6) {
-      const idx = order[2];
-      dancers[idx].moveIdx = newMoveIdx;
-      dancers[idx].swapEndBar = 0;
-    } else if (relBar === 7) {
-      for (const d of dancers) {
+    const assignPatternMove = (d) => {
+      if (newMoveIdx === SALSA_INDEX) {
+        if (MOVES[d.moveIdx] !== 'SALSA-SHUFFLE') {
+          beginSalsaShuffle(d, currentBar);
+        }
+      } else {
         d.moveIdx = newMoveIdx;
         d.swapEndBar = 0;
+        clearSalsaShuffleState(d);
+      }
+    };
+
+    if (relBar === 4) {
+      assignPatternMove(dancers[order[0]]);
+    } else if (relBar === 5) {
+      assignPatternMove(dancers[order[1]]);
+    } else if (relBar === 6) {
+      assignPatternMove(dancers[order[2]]);
+    } else if (relBar === 7) {
+      for (const d of dancers) {
+        assignPatternMove(d);
       }
       choreo.patternMoveCursor = (choreo.patternMoveCursor + 1) % PATTERN_CYCLE_MOVES.length;
       choreo.patternOrderCursor = (choreo.patternOrderCursor + 1) % ENTRY_ORDERS.length;
@@ -208,10 +278,15 @@
     choreo.pendingMj = false;
     choreo.chaosMode = false;
     choreo.pendingChaos = false;
+    choreo.chaosLevel = 0;
+    choreo.pendingChaosLevel = 0;
     choreo.feelsMode = false;
     choreo.pendingFeels = false;
     choreo.feelsLevel = 0;
     choreo.pendingFeelsLevel = 0;
+    choreo.salsaLineMode = false;
+    choreo.pendingSalsaLine = false;
+    choreo.phraseVariety = null;
   }
 
   function updateChoreographyOnBar(choreo, dancers, totalBars, callbacks) {
@@ -254,9 +329,11 @@
     }
 
     if (choreo.pendingChaos) {
+      const targetChaos = choreo.pendingChaosLevel || 1;
       clearSpecialModes(choreo);
       choreo.isLocked = false;
       choreo.chaosMode = true;
+      choreo.chaosLevel = targetChaos;
       choreo.chaosOriginBar = totalBars;
       for (const d of dancers) {
         d.swapEndBar = 0;
@@ -281,7 +358,50 @@
       return;
     }
 
-    if (choreo.mjMode || choreo.chaosMode || choreo.feelsMode) {
+    if (choreo.pendingSalsaLine) {
+      clearSpecialModes(choreo);
+      choreo.isLocked = false;
+      choreo.salsaLineMode = true;
+      choreo.salsaLineOriginBar = totalBars;
+      for (const d of dancers) {
+        d.swapEndBar = 0;
+        d.swapRole = 0;
+      }
+      if (callbacks && callbacks.onSalsaLineStarted) callbacks.onSalsaLineStarted();
+      return;
+    }
+
+    if (choreo.phraseVariety && totalBars > choreo.phraseVariety.originBar) {
+      const pv = choreo.phraseVariety;
+      const relBars = totalBars - pv.originBar;
+      if (relBars % 4 === 0) {
+        if (pv.kind === 'FEELS' && choreo.feelsMode && Array.isArray(pv.pool) && pv.pool.length > 1) {
+          pv.cursor = (pv.cursor + 1) % pv.pool.length;
+          choreo.feelsLevel = pv.pool[pv.cursor];
+          choreo.feelsOriginBar = totalBars;
+          if (callbacks && callbacks.onFeelsStarted) callbacks.onFeelsStarted();
+          return;
+        }
+        if (pv.kind === 'GROOVE' && !choreo.feelsMode && !choreo.chaosMode && !choreo.mjMode && Array.isArray(pv.pool) && pv.pool.length > 1) {
+          pv.cursor = (pv.cursor + 1) % pv.pool.length;
+          const nextMoveName = pv.pool[pv.cursor];
+          if (nextMoveName === 'SALSA-SHUFFLE') {
+            for (const d of dancers) beginSalsaShuffle(d, totalBars);
+            if (callbacks && callbacks.onVarietyRotated) callbacks.onVarietyRotated();
+          } else {
+            const idx = Math.max(0, MOVES.indexOf(nextMoveName));
+            for (const d of dancers) {
+              clearSalsaShuffleState(d);
+              d.moveIdx = idx;
+            }
+            if (callbacks && callbacks.onVarietyRotated) callbacks.onVarietyRotated();
+          }
+          return;
+        }
+      }
+    }
+
+    if (choreo.mjMode || choreo.chaosMode || choreo.feelsMode || choreo.salsaLineMode) {
       return;
     }
 
@@ -309,9 +429,18 @@
         continue;
       }
 
+      if (MOVES[d.moveIdx] === 'SALSA-SHUFFLE') {
+        if (totalBars < (d.salsaEndBar || 0)) continue;
+        clearSalsaShuffleState(d);
+        d.moveIdx = (d.moveIdx + 1) % MOVES.length;
+        continue;
+      }
+
       if ((totalBars + d.barOffset) % d.barsPerMove === 0) {
-        const nextIdx = (d.moveIdx + 1) % MOVES.length;
-        if (MOVES[nextIdx] === 'SWAP') {
+        const nextIdx = nextAllowedMoveIndex(d.moveIdx, choreo.noClap, choreo.noKick);
+        if (MOVES[nextIdx] === 'SALSA-SHUFFLE') {
+          beginSalsaShuffle(d, totalBars);
+        } else if (MOVES[nextIdx] === 'SWAP') {
           const hasIdlePartner = dancers.some(
             other => other.id !== d.id && !continuingSwappers.has(other.id)
           );
@@ -320,7 +449,10 @@
             continuingSwappers.add(d.id);
             if (partner) continuingSwappers.add(partner.id);
           } else {
-            d.moveIdx = (nextIdx + 1) % MOVES.length;
+            d.moveIdx = nextAllowedMoveIndex(nextIdx, choreo.noClap, choreo.noKick);
+            if (MOVES[d.moveIdx] === 'SALSA-SHUFFLE') {
+              beginSalsaShuffle(d, totalBars);
+            }
           }
         } else {
           d.moveIdx = nextIdx;
@@ -343,10 +475,13 @@
       const nextIdx = (targetDancer.moveIdx + 1) % MOVES.length;
       if (MOVES[nextIdx] === 'SWAP') {
         startSwapWithPartner(dancers, targetDancer, totalBars);
+      } else if (MOVES[nextIdx] === 'SALSA-SHUFFLE') {
+        beginSalsaShuffle(targetDancer, totalBars);
       } else {
         targetDancer.moveIdx = nextIdx;
         targetDancer.swapEndBar = 0;
         targetDancer.swapRole = 0;
+        clearSalsaShuffleState(targetDancer);
       }
       return targetDancer;
     }
@@ -360,7 +495,7 @@
     choreo.flashPulse = 1.0;
 
     const cursor = choreo.randomCursor++;
-    const nonSwapMoves = MOVES.filter(m => m !== 'SWAP');
+    const nonSwapMoves = MOVES.filter(m => m !== 'SWAP' && isMoveAllowed(m, choreo.noClap, choreo.noKick));
     if (cursor % 4 === 3) {
       startSwapWithPartner(dancers, dancers[cursor % dancers.length], totalBars);
       return 'SWAP';
@@ -370,7 +505,13 @@
     for (let i = 0; i < dancers.length; i++) {
       const offsetMove = nonSwapMoves[(cursor + i * 2) % nonSwapMoves.length];
       dancers[i].swapEndBar = 0;
-      dancers[i].moveIdx = (cursor % 2 === 0) ? baseMoveIdx : MOVES.indexOf(offsetMove);
+      const targetIdx = (cursor % 2 === 0) ? baseMoveIdx : MOVES.indexOf(offsetMove);
+      if (targetIdx === SALSA_INDEX) {
+        beginSalsaShuffle(dancers[i], totalBars);
+      } else {
+        dancers[i].moveIdx = targetIdx;
+        clearSalsaShuffleState(dancers[i]);
+      }
     }
     return MOVES[baseMoveIdx];
   }
@@ -431,7 +572,7 @@
     return { hipShiftX, hipLiftY, rKneePop, lKneePop };
   }
 
-  function drawGuayaberaShirt(d, hipX, hipY, neckX, neckY, rShoulderX, rShoulderY, lShoulderX, lShoulderY, s) {
+  function drawGuayaberaShirt(d, hipX, hipY, neckX, neckY, rShoulderX, rShoulderY, lShoulderX, lShoulderY, s, showFront) {
     const schemes = [
       { fill: [152, 232, 214], trim: [74, 166, 148] },
       { fill: [252, 234, 168], trim: [204, 158, 62] },
@@ -453,7 +594,7 @@
     vertex(hipX - hw, waistY);
     endShape(CLOSE);
 
-    // Classic alforza pleat stripes & 4 guayabera pockets
+    // Classic alforza pleat stripes & front collar/pockets (hidden when facing away in back turn)
     stroke(scheme.trim[0], scheme.trim[1], scheme.trim[2]);
     strokeWeight(1.8 * s);
     const lPleatX = lerp(neckX, lShoulderX, 0.46);
@@ -461,19 +602,26 @@
     line(lPleatX, neckY + 8 * s, hipX - hw * 0.48, waistY - 2 * s);
     line(rPleatX, neckY + 8 * s, hipX + hw * 0.48, waistY - 2 * s);
 
-    // Open V-collar
-    fill(245, 244, 238);
-    stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
-    strokeWeight(1.5 * s);
-    triangle(neckX - 7 * s, neckY + 2 * s, neckX + 7 * s, neckY + 2 * s, neckX, neckY + 16 * s);
+    if (showFront !== false) {
+      // Open V-collar
+      fill(245, 244, 238);
+      stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+      strokeWeight(1.5 * s);
+      triangle(neckX - 7 * s, neckY + 2 * s, neckX + 7 * s, neckY + 2 * s, neckX, neckY + 16 * s);
 
-    // Four pocket accents
-    fill(scheme.trim[0], scheme.trim[1], scheme.trim[2], 140);
-    noStroke();
-    rectMode(CENTER);
-    for (const py of [lerp(neckY, waistY, 0.42), lerp(neckY, waistY, 0.78)]) {
-      rect(hipX - hw * 0.48, py, 7 * s, 6 * s, 1.5 * s);
-      rect(hipX + hw * 0.48, py, 7 * s, 6 * s, 1.5 * s);
+      // Four pocket accents
+      fill(scheme.trim[0], scheme.trim[1], scheme.trim[2], 140);
+      noStroke();
+      rectMode(CENTER);
+      for (const py of [lerp(neckY, waistY, 0.42), lerp(neckY, waistY, 0.78)]) {
+        rect(hipX - hw * 0.48, py, 7 * s, 6 * s, 1.5 * s);
+        rect(hipX + hw * 0.48, py, 7 * s, 6 * s, 1.5 * s);
+      }
+    } else {
+      // Crisp back-shoulder yoke seam when turned away
+      stroke(scheme.trim[0], scheme.trim[1], scheme.trim[2], 185);
+      strokeWeight(1.4 * s);
+      line(lerp(neckX, lShoulderX, 0.72), neckY + 11 * s, lerp(neckX, rShoulderX, 0.72), neckY + 11 * s);
     }
     pop();
   }
@@ -771,6 +919,91 @@
     fill(palette.accent[0], palette.accent[1], palette.accent[2]);
     noStroke();
     rect(dHipX, hipY - 1.5 * s, 6.0 * s * wScale, 4.2 * s, 1.0 * s);
+  }
+
+  // 4-bar unison 4-wall Salsa line dance: Dad's Spanish shuffle + firm ballroom/Salsa lead hold
+  // Bar 1: Front -> Bar 2: Right -> Bar 3: Back -> Bar 4: Left (repeats every 4 bars)
+  function computeSalsaLinePose(d, salsaBeats, baseCx, activeFloorY, s) {
+    const relBeats = ((salsaBeats % 16.0) + 16.0) % 16.0;
+    const wall = Math.floor(relBeats / 4.0) % 4;
+    const beatInBar = Math.floor(relBeats) % 4;
+    const beatPhase = ((relBeats % 1.0) + 1.0) % 1.0;
+
+    // Smooth quarter-turn snaps into each bar's 4-wall orientation (Bar 1 starts cleanly facing forward)
+    const wallAngles = [0, 1.32, Math.PI, TWO_PI - 1.32];
+    let yaw = wallAngles[wall];
+    if (beatInBar === 0 && beatPhase < 0.42 && salsaBeats >= 1.0) {
+      const turnT = stepEase(beatPhase / 0.42);
+      const prevWall = (wall + 3) % 4;
+      const targetA = wall === 0 ? TWO_PI : wallAngles[wall];
+      yaw = lerp(wallAngles[prevWall], targetA, turnT);
+    }
+    const spinAngle = yaw % TWO_PI;
+    const spinScaleX = Math.cos(yaw);
+    const spinSin = Math.sin(yaw);
+    const showFace = spinScaleX > -0.22;
+    const profileFacing = Math.abs(spinScaleX) < 0.48 ? (spinSin >= 0 ? 1 : -1) : 0;
+
+    // Dad's exact parallel "11" Spanish open/close shuffle (wide 55 side steps) + Cuban hip groove
+    const foot = computeAlternateOpenCloseStep(beatInBar, beatPhase, 12, 55, s);
+    const latin = computeLatinCubanMotion(relBeats);
+    const bounce = Math.abs(Math.sin(beatPhase * Math.PI)) * 2.0 * s;
+
+    const hipX = baseCx + (foot.hipShift * 2.5 + latin.hipShiftX * 9.0) * s;
+    const hipY = activeFloorY - 101 * s + bounce + latin.hipLiftY * 4.0 * s;
+    // Firm upper-body frame: steady head and upright spine over grooving hips
+    const neckX = baseCx + foot.hipShift * 0.45 * s - latin.hipShiftX * 1.4 * s;
+    const neckY = hipY - 75 * s;
+    const headX = neckX;
+    const headY = neckY - 35 * s;
+
+    const shY = neckY + 6 * s;
+    const shRoll = foot.hipShift * 0.12 * s + latin.hipShiftX * 0.9 * s;
+    const rShoulderX = neckX + 24 * s;
+    const lShoulderX = neckX - 24 * s;
+    const rShoulderY = shY - shRoll;
+    const lShoulderY = shY + shRoll;
+
+    const rHipX = hipX + 13 * s;
+    const lHipX = hipX - 13 * s;
+    const rFootX = baseCx + foot.rOff * s;
+    const lFootX = baseCx + foot.lOff * s;
+    const rFootY = activeFloorY - foot.rLift;
+    const lFootY = activeFloorY - foot.lLift;
+    // Project wide side steps symmetrically on profile walls too (Bar 2 & Bar 4)
+    const rFootZ = (foot.rOff - 12) * 0.34 * spinSin * s;
+    const lFootZ = (foot.lOff + 12) * 0.34 * spinSin * s;
+
+    // Firm closed-hold frame: elbows held out wide near shoulder level,
+    // right hand curved in front (partner's back), left hand raised at eye level
+    const leadPulse = Math.sin(relBeats * Math.PI) * 1.2 * s;
+    const rElbowX = rShoulderX + 28 * s;
+    const rElbowY = rShoulderY + 2 * s;
+    const rElbowZ = 14 * s;
+    const rHandX = neckX + 18 * s;
+    const rHandY = rShoulderY + 8 * s + leadPulse;
+    const rHandZ = 38 * s;
+
+    const lElbowX = lShoulderX - 28 * s;
+    const lElbowY = lShoulderY - 2 * s;
+    const lElbowZ = 22 * s;
+    const lHandX = neckX - 42 * s;
+    const lHandY = headY - 2 * s - leadPulse * 0.6;
+    const lHandZ = 44 * s;
+
+    return {
+      cx: baseCx,
+      hipX, hipY, neckX, neckY, headX, headY,
+      rShoulderX, lShoulderX, rShoulderY, lShoulderY,
+      rHipX, lHipX,
+      rFootX, rFootY, lFootX, lFootY, rFootZ, lFootZ,
+      rElbowX, rElbowY, rElbowZ, lElbowX, lElbowY, lElbowZ,
+      rHandX, rHandY, rHandZ, lHandX, lHandY, lHandZ,
+      spinAngle, spinScaleX, spinSin,
+      showFace, profileFacing,
+      armsBehind: spinScaleX < -0.35,
+      beatPhase, beatInBar
+    };
   }
 
   function computeMjPose(d, mjBeats, baseCx, activeFloorY, s, effectiveLoose) {
@@ -1233,11 +1466,129 @@
   }
 
   function computeFeelsPose(d, feelsBeats, activeFloorY, stageScale, baseScale, loose, isCameo, feelsLevel) {
-    // 16-bar "I'm feeling it" trance breakdown (Press 1 & 2), OR 32-bar Group Hug + Final 4-bar Thankful Wave (Press 3):
+    // Breakdown & chill "Feels":
+    // 1: Praise/Kneel/Pray Trance, 2: Solid Trance, 3: 32-bar Hug + Wave
+    // 4: Pocket Head-Nod (chill groove), 5: Easy Two-Step Sway, 6: Riser Breathe (tension swell)
     const id = d.id || 0;
     const seed = d.driftSeed || 0;
     const phaseShift = loose * 0.35 * (seed - 1.5);
     const homeX = d.homeXFrac;
+
+    if (feelsLevel === 4 || feelsLevel === 5 || feelsLevel === 6) {
+      if (!isCameo) {
+        d.xFrac = lerp(d.xFrac, homeX, 0.08);
+        d.swapRole = 0;
+      }
+      const activeCx = width * d.xFrac;
+      const s = baseScale * stageScale;
+      const beatPhase = ((feelsBeats % 1.0) + 1.0) % 1.0;
+      const breathWave = 0.5 + 0.5 * Math.sin((feelsBeats + phaseShift) * HALF_PI);
+
+      if (feelsLevel === 4) {
+        // FEELS 4 (NOD): Deep-pocket head nod groove — chill shoulder bounce & low arms
+        const nodSnap = Math.pow(Math.max(0, 1.0 - beatPhase * 1.4), 1.6);
+        const pocketSway = Math.sin((feelsBeats + phaseShift) * HALF_PI) * 7 * s;
+        const hipY = activeFloorY - 107 * s + nodSnap * 5 * s;
+        const hipX = activeCx + pocketSway * 0.55;
+        const neckX = activeCx + pocketSway * 0.3;
+        const neckY = hipY - 75 * s + nodSnap * 3 * s;
+        const headX = neckX + pocketSway * 0.15;
+        const headY = neckY - (36 - nodSnap * 6.5) * s;
+        const shY = neckY + 6 * s;
+        const rShX = neckX + 25 * s;
+        const lShX = neckX - 25 * s;
+        return {
+          cx: activeCx,
+          hipX, hipY, neckX, neckY, headX, headY,
+          rShoulderX: rShX, lShoulderX: lShX,
+          rShoulderY: shY + pocketSway * 0.15, lShoulderY: shY - pocketSway * 0.15,
+          rHipX: hipX + 15 * s, lHipX: hipX - 15 * s,
+          rFootX: activeCx + 24 * s, rFootY: activeFloorY,
+          lFootX: activeCx - 24 * s, lFootY: activeFloorY,
+          rHandX: rShX + 18 * s + Math.sin(feelsBeats * Math.PI) * 8 * s,
+          rHandY: hipY - 6 * s + nodSnap * 5 * s,
+          lHandX: lShX - 18 * s - Math.sin(feelsBeats * Math.PI) * 8 * s,
+          lHandY: hipY - 6 * s + nodSnap * 5 * s,
+          kneelAmt: 0,
+          rKneeX: activeCx + 15 * s, rKneeY: activeFloorY - 5 * s,
+          lKneeX: activeCx - 15 * s, lKneeY: activeFloorY - 5 * s,
+          lookUpAmt: 0,
+          prayAmt: 0.45, // soft relaxed blink / chill vibe
+          highFiveAmt: 0, highFiveX: 0, highFiveY: 0,
+          breathWave
+        };
+      }
+
+      if (feelsLevel === 5) {
+        // FEELS 5 (SWAY): Easy laid-back two-step slide + relaxed alternating low arm arc
+        const glide = Math.sin((feelsBeats + phaseShift) * HALF_PI);
+        const glideStep = glide * 24 * s;
+        const armSwing = Math.sin((feelsBeats + phaseShift) * HALF_PI) * 14 * s;
+        const stepBounce = Math.abs(Math.sin(feelsBeats * HALF_PI)) * 4 * s;
+        const hipX = activeCx + glideStep * 0.72;
+        const hipY = activeFloorY - 109 * s + stepBounce;
+        const neckX = activeCx + glideStep * 0.52;
+        const neckY = hipY - 76 * s;
+        const headX = neckX + glide * 4 * s;
+        const headY = neckY - 36 * s;
+        const rShX = neckX + 25 * s;
+        const lShX = neckX - 25 * s;
+        const shY = neckY + 6 * s;
+        return {
+          cx: activeCx,
+          hipX, hipY, neckX, neckY, headX, headY,
+          rShoulderX: rShX, lShoulderX: lShX, rShoulderY: shY, lShoulderY: shY,
+          rHipX: hipX + 15 * s, lHipX: hipX - 15 * s,
+          rFootX: activeCx + 22 * s + glideStep * 0.55,
+          rFootY: activeFloorY - Math.max(0, glide) * 5 * s,
+          lFootX: activeCx - 22 * s + glideStep * 0.55,
+          lFootY: activeFloorY - Math.max(0, -glide) * 5 * s,
+          rHandX: rShX + 22 * s + armSwing,
+          rHandY: shY + 34 * s - Math.abs(armSwing) * 0.35,
+          lHandX: lShX - 22 * s + armSwing,
+          lHandY: shY + 34 * s - Math.abs(armSwing) * 0.35,
+          kneelAmt: 0,
+          rKneeX: activeCx + 15 * s, rKneeY: activeFloorY - 5 * s,
+          lKneeX: activeCx - 15 * s, lKneeY: activeFloorY - 5 * s,
+          lookUpAmt: 0.25,
+          prayAmt: 0,
+          highFiveAmt: 0, highFiveX: 0, highFiveY: 0,
+          breathWave
+        };
+      }
+
+      // FEELS 6 (RISE): Grounded riser breathe — arms lift cleanly bar-by-bar toward open skyward frame
+      const riseProg = stepEase(constrain(((feelsBeats % 32.0) + 32.0) % 32.0 / 28.0, 0, 1));
+      const swayX = Math.sin((feelsBeats + phaseShift) * HALF_PI * 0.5) * 10 * s;
+      const hipY = activeFloorY - 108 * s + breathWave * 4.5 * s;
+      const hipX = activeCx + swayX * 0.45;
+      const neckX = activeCx + swayX * 0.8;
+      const neckY = hipY - 76 * s;
+      const headX = neckX + swayX * 0.25;
+      const headY = neckY - (36 - riseProg * 2) * s;
+      const rShX = neckX + 25 * s;
+      const lShX = neckX - 25 * s;
+      const shY = neckY + 6 * s;
+      return {
+        cx: activeCx,
+        hipX, hipY, neckX, neckY, headX, headY,
+        rShoulderX: rShX, lShoulderX: lShX, rShoulderY: shY, lShoulderY: shY,
+        rHipX: hipX + 16 * s, lHipX: hipX - 16 * s,
+        rFootX: activeCx + 36 * s, rFootY: activeFloorY,
+        lFootX: activeCx - 36 * s, lFootY: activeFloorY,
+        rHandX: lerp(rShX + 16 * s, rShX + 38 * s, riseProg) + swayX * 0.35,
+        rHandY: lerp(hipY - 4 * s, headY - 48 * s, riseProg),
+        lHandX: lerp(lShX - 16 * s, lShX - 38 * s, riseProg) + swayX * 0.35,
+        lHandY: lerp(hipY - 4 * s, headY - 48 * s, riseProg),
+        kneelAmt: 0,
+        rKneeX: activeCx + 15 * s, rKneeY: activeFloorY - 5 * s,
+        lKneeX: activeCx - 15 * s, lKneeY: activeFloorY - 5 * s,
+        lookUpAmt: 0.25 + riseProg * 0.65,
+        prayAmt: 0,
+        highFiveAmt: 0, highFiveX: 0, highFiveY: 0,
+        breathWave
+      };
+    }
 
     if (feelsLevel >= 3) {
       // PRESS 3 (FEELS: HUG): 32 bars shoulder-to-shoulder hug, last 4 bars middle friend waves thankful to the crowd
@@ -1495,7 +1846,8 @@
 
     const isChaos = typeof opts.chaosBar === 'number';
     const chaosBar = isChaos ? opts.chaosBar : 0;
-    const isChaosFigure8 = isChaos && chaosBar >= 12;
+    const chaosLevel = isChaos ? (opts.chaosLevel || 1) : 0;
+    const isChaosFigure8 = isChaos && chaosLevel === 1 && chaosBar >= 12;
 
     let swapLiftY = 0;
     let swapScaleBoost = 1.0;
@@ -1594,6 +1946,7 @@
     const activeFloorY = floorY - swapLiftY;
 
     const isSalsaScene = scene && scene.id === 'SALSA';
+    const isBeachScene = scene && scene.id === 'BEACH';
     const latin = (isSalsaScene && !isMj && move !== 'SWAP') ? computeLatinCubanMotion(b) : null;
 
     let hipX = latin
@@ -1643,6 +1996,7 @@
     let activeBeatInBar = beatInBar;
     let feelsPose = null;
     let mjPose = null;
+    let salsaLinePose = null;
 
     if (isFeels) {
       const feelsBeats = typeof opts.feelsBeats === 'number' ? opts.feelsBeats : totalBeats;
@@ -1704,6 +2058,50 @@
       spinRing = mjPose.spinRing;
       activeBeatPhase = mjPose.beatPhase;
       activeBeatInBar = mjPose.beatInBar;
+    } else if (move === 'SALSA-SHUFFLE') {
+      let salsaBeats;
+      if (opts.isSalsaLine && typeof opts.salsaBeats === 'number') {
+        salsaBeats = opts.salsaBeats;
+      } else {
+        if (d.salsaOriginBeats === null || d.salsaOriginBeats === undefined) {
+          d.salsaOriginBeats = Math.floor(totalBeats / 4.0) * 4.0;
+        }
+        salsaBeats = Math.max(0, totalBeats - d.salsaOriginBeats);
+      }
+      salsaLinePose = computeSalsaLinePose(d, salsaBeats, baseCx, activeFloorY, s);
+      activeCx = salsaLinePose.cx;
+      hipX = salsaLinePose.hipX;
+      hipY = salsaLinePose.hipY;
+      neckX = salsaLinePose.neckX;
+      neckY = salsaLinePose.neckY;
+      headX = salsaLinePose.headX;
+      headY = salsaLinePose.headY;
+      rShoulderX = salsaLinePose.rShoulderX;
+      lShoulderX = salsaLinePose.lShoulderX;
+      rShoulderY = salsaLinePose.rShoulderY;
+      lShoulderY = salsaLinePose.lShoulderY;
+      rHipX = salsaLinePose.rHipX;
+      lHipX = salsaLinePose.lHipX;
+      rFootX = salsaLinePose.rFootX;
+      rFootY = salsaLinePose.rFootY;
+      lFootX = salsaLinePose.lFootX;
+      lFootY = salsaLinePose.lFootY;
+      rHandX = salsaLinePose.rHandX;
+      rHandY = salsaLinePose.rHandY;
+      lHandX = salsaLinePose.lHandX;
+      lHandY = salsaLinePose.lHandY;
+      kneeFlare = salsaLinePose.profileFacing !== 0 ? 0 : 10 * s;
+      if (salsaLinePose.profileFacing !== 0) {
+        rKneeDir = -salsaLinePose.profileFacing;
+        lKneeDir = -salsaLinePose.profileFacing;
+      }
+      spinScaleX = salsaLinePose.spinScaleX;
+      spinSin = salsaLinePose.spinSin;
+      spinAngle = salsaLinePose.spinAngle;
+      profileFacing = salsaLinePose.profileFacing;
+      showFace = salsaLinePose.showFace;
+      activeBeatPhase = salsaLinePose.beatPhase;
+      activeBeatInBar = salsaLinePose.beatInBar;
     } else if (move === 'R-CLAP') {
       const prep = !isSnare ? Math.sin(beatPhase * Math.PI) : 0;
       const clapX = cx + 38 * s;
@@ -1752,6 +2150,57 @@
       rHandY = rShoulderY + (34 - sway * 18 + chestDrop * 12) * s;
       lHandX = lShoulderX - (28 - sway * 16) * s;
       lHandY = lShoulderY + (34 + sway * 18 + chestDrop * 12) * s;
+    } else if (isChaos && chaosLevel === 2 && !isFeels && !isMj) {
+      // CHAOS 2 (WINDMILL OVERDRIVE): explosive double-time overhead windmill arms + wide jumps
+      const jumpHop = Math.max(0, Math.sin(beatPhase * Math.PI)) * 22 * s;
+      const windA = (b * TWO_PI) + (d.id || 0) * 0.55;
+      const squat = Math.cos(b * TWO_PI) * 7 * s;
+      hipY = activeFloorY - 105 * s + squat - jumpHop;
+      neckY = hipY - 75 * s;
+      headX = cx + Math.sin(b * TWO_PI) * 14 * s;
+      headY = neckY - (34 - Math.abs(Math.sin(b * TWO_PI)) * 6) * s;
+      rShoulderX = neckX + 26 * s;
+      lShoulderX = neckX - 26 * s;
+      rShoulderY = neckY + 6 * s;
+      lShoulderY = neckY + 6 * s;
+      rFootX = cx + (44 + Math.abs(Math.sin(b * Math.PI)) * 12) * s;
+      lFootX = cx - (44 + Math.abs(Math.sin(b * Math.PI)) * 12) * s;
+      rFootY = activeFloorY - jumpHop;
+      lFootY = activeFloorY - jumpHop;
+      kneeFlare = 24 * s;
+      rHandX = rShoulderX + Math.cos(windA) * 52 * s;
+      rHandY = rShoulderY - 18 * s + Math.sin(windA) * 54 * s;
+      lHandX = lShoulderX - Math.cos(windA + Math.PI) * 52 * s;
+      lHandY = lShoulderY - 18 * s + Math.sin(windA + Math.PI) * 54 * s;
+    } else if (isChaos && chaosLevel >= 3 && !isFeels && !isMj) {
+      // CHAOS 3 (CYBER-STOMP OVERDRIVE): alternating high-knee stomps, crossed double sky slams & fast shuffles
+      const rightStomp = beatInBar % 2 === 0;
+      const stompLift = Math.sin(Math.min(1.0, beatPhase * 1.4) * Math.PI) * 28 * s;
+      const slamDrive = Math.pow(1.0 - beatPhase, 1.7);
+      const powerShift = Math.sin(b * HALF_PI) * 24 * s;
+      activeCx = cx + (opts.isCameo ? 0 : powerShift);
+      hipX = activeCx + Math.sin(b * TWO_PI) * 12 * s;
+      hipY = activeFloorY - 103 * s - slamDrive * 14 * s;
+      neckX = activeCx;
+      neckY = hipY - 74 * s;
+      headX = neckX + Math.sin(b * TWO_PI) * 8 * s;
+      headY = neckY - (34 - slamDrive * 5) * s;
+      rShoulderX = neckX + 26 * s;
+      lShoulderX = neckX - 26 * s;
+      rShoulderY = neckY + 6 * s;
+      lShoulderY = neckY + 6 * s;
+      rHipX = hipX + 18 * s;
+      lHipX = hipX - 18 * s;
+      rFootX = activeCx + 42 * s;
+      lFootX = activeCx - 42 * s;
+      rFootY = activeFloorY - (rightStomp ? stompLift : 0);
+      lFootY = activeFloorY - (!rightStomp ? stompLift : 0);
+      kneeFlare = 26 * s;
+      const crossSpread = rightStomp ? 12 : 34;
+      rHandX = rShoulderX + crossSpread * s;
+      rHandY = lerp(rShoulderY + 14 * s, headY - 56 * s, slamDrive);
+      lHandX = lShoulderX - (rightStomp ? 34 : 12) * s;
+      lHandY = lerp(lShoulderY + 14 * s, headY - 56 * s, slamDrive);
     } else if (move === 'FIST') {
       const rightLead = beatInBar % 2 === 0;
       const drive = Math.pow(1.0 - beatPhase, isChaos ? 1.85 : 2.1);
@@ -1929,8 +2378,13 @@
 
     const rKnee = solveIK2D(rHipX, hipY, rFootX, rFootY, 54 * s, 56 * s, rKneeDir);
     const lKnee = solveIK2D(lHipX, hipY, lFootX, lFootY, 54 * s, 56 * s, lKneeDir);
-    rKnee.x += kneeFlare + (latin ? latin.rKneePop * 8 * s : 0);
-    lKnee.x -= kneeFlare + (latin ? latin.lKneePop * 8 * s : 0);
+    if (salsaLinePose && profileFacing !== 0) {
+      rKnee.x += profileFacing * (latin ? Math.abs(latin.rKneePop) * 4 * s : 0);
+      lKnee.x += profileFacing * (latin ? Math.abs(latin.lKneePop) * 4 * s : 0);
+    } else {
+      rKnee.x += kneeFlare + (latin ? latin.rKneePop * 8 * s : 0);
+      lKnee.x -= kneeFlare + (latin ? latin.lKneePop * 8 * s : 0);
+    }
     if (feelsPose && feelsPose.kneelAmt > 0) {
       rKnee.x = lerp(rKnee.x, feelsPose.rKneeX, feelsPose.kneelAmt);
       rKnee.y = lerp(rKnee.y, feelsPose.rKneeY, feelsPose.kneelAmt);
@@ -1964,6 +2418,11 @@
       rElbow.y = lerp(rElbow.y, mjPose.thrillerElbows.ry, eb);
       lElbow.x = lerp(lElbow.x, mjPose.thrillerElbows.lx, eb);
       lElbow.y = lerp(lElbow.y, mjPose.thrillerElbows.ly, eb);
+    } else if (salsaLinePose) {
+      rElbow.x = salsaLinePose.rElbowX;
+      rElbow.y = salsaLinePose.rElbowY;
+      lElbow.x = salsaLinePose.lElbowX;
+      lElbow.y = salsaLinePose.lElbowY;
     } else if (feelsPose && feelsPose.prayAmt > 0.01) {
       // Keep praying elbows comfortably down & outward below shoulders so forearms meet in front of chest
       const downR = { x: rShoulderX + 12 * s, y: rShoulderY + 28 * s };
@@ -1983,14 +2442,14 @@
     const dLShoulderX = px(lShoulderX, -4 * s);
     const dRHipX = px(rHipX, 3 * s);
     const dLHipX = px(lHipX, -3 * s);
-    const dRKneeX = px(rKnee.x, 12 * s);
-    const dLKneeX = px(lKnee.x, -10 * s);
-    const dRFootX = px(rFootX, 10 * s);
-    const dLFootX = px(lFootX, -10 * s);
-    const dRElbowX = px(rElbow.x, 14 * s);
-    const dLElbowX = px(lElbow.x, -12 * s);
-    const dRHandX = px(rHandX, 18 * s);
-    const dLHandX = px(lHandX, -14 * s);
+    const dRKneeX = px(rKnee.x, salsaLinePose ? (salsaLinePose.rFootZ * 0.75 + (profileFacing !== 0 ? 7 * s : 0)) : 12 * s);
+    const dLKneeX = px(lKnee.x, salsaLinePose ? (salsaLinePose.lFootZ * 0.75 + (profileFacing !== 0 ? 7 * s : 0)) : -10 * s);
+    const dRFootX = px(rFootX, salsaLinePose ? salsaLinePose.rFootZ : 10 * s);
+    const dLFootX = px(lFootX, salsaLinePose ? salsaLinePose.lFootZ : -10 * s);
+    const dRElbowX = px(rElbow.x, salsaLinePose ? salsaLinePose.rElbowZ : 14 * s);
+    const dLElbowX = px(lElbow.x, salsaLinePose ? salsaLinePose.lElbowZ : -12 * s);
+    const dRHandX = px(rHandX, salsaLinePose ? salsaLinePose.rHandZ : 18 * s);
+    const dLHandX = px(lHandX, salsaLinePose ? salsaLinePose.lHandZ : -14 * s);
 
     const isInkStyle = scene && scene.palette && scene.palette.dancerStyle === 'ink';
     const bodyCol = isInkStyle ? (scene.palette.ink || COL_INK) : (d.col || COL_CYAN);
@@ -2008,44 +2467,7 @@
       arc(activeCx, activeFloorY - 2 * s, 68 * s, 16 * s, spinAngle, spinAngle + Math.PI * 0.85);
     }
 
-    strokeCap(ROUND);
-    stroke(bodyCol[0], bodyCol[1], bodyCol[2]);
-    strokeWeight(5 * s);
-
-    line(dHipX, hipY, dNeckX, neckY);
-    line(dLShoulderX, lShoulderY, dRShoulderX, rShoulderY);
-
-    if (isSalsaScene && !isMj && !opts.isCameo) {
-      drawGuayaberaShirt(d, dHipX, hipY, dNeckX, neckY, dRShoulderX, rShoulderY, dLShoulderX, lShoulderY, s);
-    }
-
-    line(dRHipX, hipY, dRKneeX, rKnee.y);
-    line(dRKneeX, rKnee.y, dRFootX, rFootY);
-    line(dLHipX, hipY, dLKneeX, lKnee.y);
-    line(dLKneeX, lKnee.y, dLFootX, lFootY);
-
-    if (opts.showJnco && !isLead && !opts.isCameo) {
-      drawTokyoRaverJeans(d, dHipX, dRHipX, dLHipX, hipY, dRKneeX, rKnee.y, dLKneeX, lKnee.y, dRFootX, rFootY, dLFootX, lFootY, totalBeats, spinScaleX, s);
-    }
-
-    if (isMj && isLead) {
-      drawMjSocksAndLoafers(dRKneeX, rKnee.y, dRFootX, rFootY, dLKneeX, lKnee.y, dLFootX, lFootY, mjPose, profileFacing, spinScaleX, activeFloorY, s);
-    } else if (mjPose && mjPose.showMoonwalkShoes) {
-      // Crisp side-profile shoes: pitched up onto tiptoe when planted (heelUp), flat on floor when moving/sliding (heel down)
-      stroke(bodyCol[0], bodyCol[1], bodyCol[2]);
-      strokeWeight(4.5 * s);
-      const shoeDir = profileFacing || 1;
-      const drawMwShoe = (fx, fy, heelUp) => {
-        if (heelUp > 0.1) {
-          line(fx - 1.5 * shoeDir * s, fy, fx + 10.5 * shoeDir * s, activeFloorY);
-        } else {
-          line(fx - 3.0 * shoeDir * s, activeFloorY, fx + 12.5 * shoeDir * s, activeFloorY);
-        }
-      };
-      drawMwShoe(dRFootX, rFootY, mjPose.rHeelUp);
-      drawMwShoe(dLFootX, lFootY, mjPose.lHeelUp);
-    }
-
+    const armsBehindBody = Boolean(salsaLinePose && salsaLinePose.armsBehind);
     const drawForearmsAndHands = () => {
       strokeCap(ROUND);
       stroke(armCol[0], armCol[1], armCol[2]);
@@ -2087,13 +2509,61 @@
       }
     };
 
-    const handsInFront = Boolean(mjPose && mjPose.handsInFrontOfHead);
-    stroke(armCol[0], armCol[1], armCol[2]);
-    strokeWeight(4.5 * s);
-    line(dRShoulderX, rShoulderY, dRElbowX, rElbow.y);
-    line(dLShoulderX, lShoulderY, dLElbowX, lElbow.y);
-    if (!handsInFront) {
+    if (armsBehindBody) {
+      stroke(armCol[0], armCol[1], armCol[2]);
+      strokeWeight(4.5 * s);
+      line(dRShoulderX, rShoulderY, dRElbowX, rElbow.y);
+      line(dLShoulderX, lShoulderY, dLElbowX, lElbow.y);
       drawForearmsAndHands();
+    }
+
+    strokeCap(ROUND);
+    stroke(bodyCol[0], bodyCol[1], bodyCol[2]);
+    strokeWeight(5 * s);
+
+    line(dHipX, hipY, dNeckX, neckY);
+    line(dLShoulderX, lShoulderY, dRShoulderX, rShoulderY);
+
+    if (isSalsaScene && !isMj && !opts.isCameo) {
+      drawGuayaberaShirt(d, dHipX, hipY, dNeckX, neckY, dRShoulderX, rShoulderY, dLShoulderX, lShoulderY, s, showFace);
+    }
+
+    line(dRHipX, hipY, dRKneeX, rKnee.y);
+    line(dRKneeX, rKnee.y, dRFootX, rFootY);
+    line(dLHipX, hipY, dLKneeX, lKnee.y);
+    line(dLKneeX, lKnee.y, dLFootX, lFootY);
+
+    if (opts.showJnco && !isLead && !opts.isCameo) {
+      drawTokyoRaverJeans(d, dHipX, dRHipX, dLHipX, hipY, dRKneeX, rKnee.y, dLKneeX, lKnee.y, dRFootX, rFootY, dLFootX, lFootY, totalBeats, spinScaleX, s);
+    }
+
+    if (isMj && isLead) {
+      drawMjSocksAndLoafers(dRKneeX, rKnee.y, dRFootX, rFootY, dLKneeX, lKnee.y, dLFootX, lFootY, mjPose, profileFacing, spinScaleX, activeFloorY, s);
+    } else if (mjPose && mjPose.showMoonwalkShoes) {
+      // Crisp side-profile shoes: pitched up onto tiptoe when planted (heelUp), flat on floor when moving/sliding (heel down)
+      stroke(bodyCol[0], bodyCol[1], bodyCol[2]);
+      strokeWeight(4.5 * s);
+      const shoeDir = profileFacing || 1;
+      const drawMwShoe = (fx, fy, heelUp) => {
+        if (heelUp > 0.1) {
+          line(fx - 1.5 * shoeDir * s, fy, fx + 10.5 * shoeDir * s, activeFloorY);
+        } else {
+          line(fx - 3.0 * shoeDir * s, activeFloorY, fx + 12.5 * shoeDir * s, activeFloorY);
+        }
+      };
+      drawMwShoe(dRFootX, rFootY, mjPose.rHeelUp);
+      drawMwShoe(dLFootX, lFootY, mjPose.lHeelUp);
+    }
+
+    const handsInFront = Boolean(mjPose && mjPose.handsInFrontOfHead);
+    if (!armsBehindBody) {
+      stroke(armCol[0], armCol[1], armCol[2]);
+      strokeWeight(4.5 * s);
+      line(dRShoulderX, rShoulderY, dRElbowX, rElbow.y);
+      line(dLShoulderX, lShoulderY, dLElbowX, lElbow.y);
+      if (!handsInFront) {
+        drawForearmsAndHands();
+      }
     }
 
     if (feelsPose && feelsPose.highFiveAmt > 0.08) {
@@ -2123,16 +2593,28 @@
       const faceShiftX = profileFacing !== 0 ? profileFacing * 7 * s : spinSin * 13 * s;
       const faceLiftY = feelsPose ? -feelsPose.lookUpAmt * 4.5 * s : 0;
       const eyeSpread = (profileFacing !== 0 ? 4.2 : 7.5) * s * Math.max(0.25, Math.abs(spinScaleX));
-      if (opts.isCameo) {
-        // Cool VIP shades for cameo walk-ons
-        fill(faceFeature[0], faceFeature[1], faceFeature[2]);
-        noStroke();
+      if (opts.isCameo || (isBeachScene && !(feelsPose && feelsPose.prayAmt > 0.35))) {
+        // Cool Wayfarer beach sunglasses for the Beach crew (or VIP cameo shades)
+        const lensW = (isBeachScene ? 12.2 : 11.0) * s * Math.max(0.32, Math.abs(spinScaleX));
+        const lensH = (isBeachScene ? 6.8 : 6.0) * s;
+        fill(14, 18, 26);
+        stroke(isBeachScene && !opts.isCameo ? (d.id === 1 ? 255 : 22) : faceFeature[0],
+               isBeachScene && !opts.isCameo ? (d.id === 1 ? 200 : 28) : faceFeature[1],
+               isBeachScene && !opts.isCameo ? (d.id === 1 ? 44 : 38) : faceFeature[2]);
+        strokeWeight(1.4 * s);
         rectMode(CENTER);
-        rect(dHeadX + faceShiftX - eyeSpread, headY - 4 * s + faceLiftY, 11 * s, 6 * s, 2 * s);
-        rect(dHeadX + faceShiftX + eyeSpread, headY - 4 * s + faceLiftY, 11 * s, 6 * s, 2 * s);
+        rect(dHeadX + faceShiftX - eyeSpread, headY - 4 * s + faceLiftY, lensW, lensH, 2 * s);
+        rect(dHeadX + faceShiftX + eyeSpread, headY - 4 * s + faceLiftY, lensW, lensH, 2 * s);
         stroke(faceFeature[0], faceFeature[1], faceFeature[2]);
         strokeWeight(2 * s);
         line(dHeadX + faceShiftX - 2 * s, headY - 4.5 * s + faceLiftY, dHeadX + faceShiftX + 2 * s, headY - 4.5 * s + faceLiftY);
+        if (isBeachScene) {
+          // Crisp sunny coastal lens reflection glint
+          stroke(245, 250, 255, 200);
+          strokeWeight(1.1 * s);
+          line(dHeadX + faceShiftX - eyeSpread - lensW * 0.25, headY - 5.5 * s + faceLiftY, dHeadX + faceShiftX - eyeSpread + lensW * 0.15, headY - 2.5 * s + faceLiftY);
+          line(dHeadX + faceShiftX + eyeSpread - lensW * 0.25, headY - 5.5 * s + faceLiftY, dHeadX + faceShiftX + eyeSpread + lensW * 0.15, headY - 2.5 * s + faceLiftY);
+        }
       } else if (feelsPose && feelsPose.prayAmt > 0.35) {
         // Serene closed-bliss curved trance eyes while praying & swaying
         noFill();
@@ -3382,6 +3864,9 @@
     if (!scene || !Array.isArray(scene.cameoSlots) || scene.cameoSlots.length === 0) return;
     const opts = options || {};
     const floorDrop = typeof opts.floorDrop === 'number' ? opts.floorDrop : 0;
+    const presence = typeof opts.cameoPresence === 'number' ? constrain(opts.cameoPresence, 0, 1) : 1.0;
+    if (presence <= 0.001) return;
+    const ease = stepEase(presence);
 
     if (scene.id === 'SALSA') {
       const parentsSlot = scene.cameoSlots.find(sl => sl.role === 'PARENTS');
@@ -3392,9 +3877,15 @@
       const salsaOpts = Object.assign({}, opts, { duetState });
       for (const slot of scene.cameoSlots) {
         if (slot.role === 'PARENTS') {
+          push();
+          translate(-(1.0 - ease) * width * 0.56, 0);
           drawParentsSalsaCameo(slot, totalBeats, floorY, stageScale, salsaOpts);
+          pop();
         } else if (slot.role === 'BOBBY') {
+          push();
+          translate((1.0 - ease) * width * 0.42, 0);
           drawBobbyCameo(slot, totalBeats, floorY, stageScale, salsaOpts);
+          pop();
         }
       }
       return;
@@ -3402,12 +3893,14 @@
 
     for (let i = 0; i < scene.cameoSlots.length; i++) {
       const slot = scene.cameoSlots[i];
+      const offXFrac = slot.xFrac < 0.5 ? -0.14 : 1.14;
+      const animXFrac = lerp(offXFrac, slot.xFrac, ease);
       const cameoDancer = {
         id: 100 + i,
-        homeXFrac: slot.xFrac,
-        xFrac: slot.xFrac,
-        startXFrac: slot.xFrac,
-        targetXFrac: slot.xFrac,
+        homeXFrac: animXFrac,
+        xFrac: animXFrac,
+        startXFrac: animXFrac,
+        targetXFrac: animXFrac,
         scale: slot.scale || 0.72,
         col: i % 2 === 0 ? COL_GOLD : COL_CYAN,
         driftSeed: 1.5 + i * 2.3
@@ -3429,9 +3922,286 @@
         totalBars,
         scene,
         looseness,
-        { isCameo: true, chaosBar: opts.chaosBar, feelsBar: opts.feelsBar, feelsBeats: totalBeats }
+        { isCameo: true, chaosBar: opts.chaosBar, chaosLevel: opts.chaosLevel, feelsBar: opts.feelsBar, feelsLevel: opts.feelsLevel, feelsBeats: totalBeats }
       );
     }
+  }
+
+  // Unified 20-level Cue Lab Intensity Matrix (1..20 -> choreography, Feels 1-6, Chaos 1-3, & FX)
+  function resolveIntensityPreset(intensity, rhythmOrOpts, phraseType) {
+    const lv = Math.min(20, Math.max(1, Math.round(Number(intensity) || 10)));
+    const opts = (typeof rhythmOrOpts === 'object' && rhythmOrOpts !== null)
+      ? rhythmOrOpts
+      : { noClap: Boolean(rhythmOrOpts), kickOff: false, phraseType };
+    const noClap = Boolean(opts.clapOff || opts.noClap);
+    const noKick = Boolean(opts.kickOff || opts.noKick);
+    const resolvedPhrase = opts.phraseType || phraseType;
+
+    if (lv <= 2) {
+      return {
+        level: lv,
+        label: lv === 1 ? 'NOD CHILL' : 'SWAY CHILL',
+        mode: 'FEELS',
+        feelsLevel: lv === 1 ? 4 : 5,
+        chaosLevel: 0,
+        moveName: 'FEELS',
+        looseness: 0.0,
+        lightsMode: 'OFF',
+        laserMode: 'OFF',
+        smokeMode: 'OFF',
+        cryoMode: 'OFF',
+        showCameos: false
+      };
+    }
+    if (lv <= 4) {
+      return {
+        level: lv,
+        label: lv === 3 ? 'TRANCE CHILL' : 'SOLID BREATHE',
+        mode: 'FEELS',
+        feelsLevel: lv === 3 ? (noKick ? 5 : 1) : 2,
+        chaosLevel: 0,
+        moveName: 'FEELS',
+        looseness: 0.0,
+        lightsMode: '1',
+        laserMode: 'OFF',
+        smokeMode: lv === 4 ? 'PULSE' : 'OFF',
+        cryoMode: 'OFF',
+        showCameos: false
+      };
+    }
+    if (lv <= 6) {
+      return {
+        level: lv,
+        label: lv === 5 ? 'HUG BREAK' : 'RISER BREATHE',
+        mode: 'FEELS',
+        feelsLevel: lv === 5 ? 3 : 6,
+        chaosLevel: 0,
+        moveName: 'FEELS',
+        looseness: 0.0,
+        lightsMode: '1',
+        laserMode: 'OFF',
+        smokeMode: 'PULSE',
+        cryoMode: 'OFF',
+        showCameos: lv === 6 && resolvedPhrase === 'BREAKDOWN'
+      };
+    }
+    if (noKick && noClap && lv <= 14) {
+      return {
+        level: lv,
+        label: lv >= 11 ? 'AMBIENT RISE' : 'NO DRUMS: FEELS',
+        mode: 'FEELS',
+        feelsLevel: lv >= 11 ? 6 : 5,
+        chaosLevel: 0,
+        moveName: 'FEELS',
+        looseness: 0.0,
+        lightsMode: lv >= 11 ? '2' : '1',
+        laserMode: 'OFF',
+        smokeMode: lv >= 11 ? 'PULSE' : 'OFF',
+        cryoMode: 'OFF',
+        showCameos: lv >= 11
+      };
+    }
+    if (lv <= 8) {
+      const m = noKick ? 'SHIMMY' : (lv === 7 ? 'HOUSE' : '2-STEP');
+      return {
+        level: lv,
+        label: noKick ? 'KICK OFF: SWAY' : (lv === 7 ? 'EASY HOUSE' : 'POCKET 2-STEP'),
+        mode: 'SINGLE',
+        feelsLevel: 0,
+        chaosLevel: 0,
+        moveName: m,
+        looseness: lv === 7 ? 0.0 : 0.35,
+        lightsMode: '1',
+        laserMode: 'OFF',
+        smokeMode: 'OFF',
+        cryoMode: 'OFF',
+        showCameos: false
+      };
+    }
+    if (lv <= 10) {
+      const m = noKick ? (noClap ? 'SHIMMY' : 'R-CLAP') : (lv === 9 ? 'SHIMMY' : (noClap ? '2-STEP' : 'R-CLAP'));
+      const lbl = noKick ? (noClap ? 'KICK OFF: FLOW' : 'KICK OFF: CLAP') : (noClap && lv === 10 ? 'CLAP OFF: 2-STEP' : m);
+      return {
+        level: lv,
+        label: lbl,
+        mode: lv === 10 && !noKick ? 'PATTERN' : 'SINGLE',
+        feelsLevel: 0,
+        chaosLevel: 0,
+        moveName: m,
+        looseness: 0.35,
+        lightsMode: '2',
+        laserMode: 'OFF',
+        smokeMode: 'OFF',
+        cryoMode: 'OFF',
+        showCameos: lv === 10
+      };
+    }
+    if (lv <= 12) {
+      return {
+        level: lv,
+        label: noKick ? 'KICK OFF: ARMS' : (lv === 11 ? 'SALSA LINE' : 'CREW PATTERN'),
+        mode: noKick ? 'SINGLE' : (lv === 11 ? 'SALSA' : 'PATTERN'),
+        feelsLevel: 0,
+        chaosLevel: 0,
+        moveName: noKick ? 'ARMS' : (lv === 11 ? 'SALSA-SHUFFLE' : 'ARMS'),
+        looseness: 0.35,
+        lightsMode: '2',
+        laserMode: lv === 12 ? '1' : 'OFF',
+        smokeMode: 'PULSE',
+        cryoMode: 'OFF',
+        showCameos: true
+      };
+    }
+    if (lv <= 14) {
+      return {
+        level: lv,
+        label: lv === 13 ? 'ARMS BUILD' : 'MOONWALK BUILD',
+        mode: 'SINGLE',
+        feelsLevel: 0,
+        chaosLevel: 0,
+        moveName: lv === 13 ? 'ARMS' : 'MOONWALK',
+        looseness: 0.35,
+        lightsMode: '3',
+        laserMode: '2',
+        smokeMode: 'PULSE',
+        cryoMode: 'OFF',
+        showCameos: true
+      };
+    }
+    if (lv <= 16) {
+      return {
+        level: lv,
+        label: lv === 15 ? 'FIST DRIVE' : 'MJ CLIMAX',
+        mode: lv === 16 ? 'MJ' : 'SINGLE',
+        feelsLevel: 0,
+        chaosLevel: 0,
+        moveName: lv === 16 ? 'MJ' : 'FIST',
+        looseness: 0.70,
+        lightsMode: 'AUTO',
+        laserMode: '2',
+        smokeMode: 'ON',
+        cryoMode: lv === 16 ? 'BLAST' : 'OFF',
+        showCameos: true
+      };
+    }
+    if (lv <= 18) {
+      return {
+        level: lv,
+        label: lv === 17 ? 'CHAOS 1: JUMP' : 'CHAOS 1: FIG-8',
+        mode: 'CHAOS',
+        feelsLevel: 0,
+        chaosLevel: 1,
+        moveName: 'JUMP',
+        looseness: 0.70,
+        lightsMode: 'AUTO',
+        laserMode: '3',
+        smokeMode: 'PULSE',
+        cryoMode: lv === 18 ? 'BLAST' : 'OFF',
+        showCameos: true
+      };
+    }
+    if (lv === 19) {
+      return {
+        level: 19,
+        label: 'CHAOS 2: WINDMILL',
+        mode: 'CHAOS',
+        feelsLevel: 0,
+        chaosLevel: 2,
+        moveName: 'JUMP',
+        looseness: 0.70,
+        lightsMode: 'AUTO',
+        laserMode: 'AUTO',
+        smokeMode: 'ON',
+        cryoMode: 'BLAST',
+        showCameos: true
+      };
+    }
+    return {
+      level: 20,
+      label: 'CHAOS 3: CYBER STOMP',
+      mode: 'CHAOS',
+      feelsLevel: 0,
+      chaosLevel: 3,
+      moveName: 'JUMP',
+      looseness: 1.0,
+      lightsMode: 'AUTO',
+      laserMode: 'AUTO',
+      smokeMode: 'PULSE',
+      cryoMode: 'RIP',
+      showCameos: true
+    };
+  }
+
+  function applyIntensityPreset(choreo, dancers, intensity, options, totalBars) {
+    const opts = options || {};
+    const preset = resolveIntensityPreset(intensity, opts, opts.phraseType);
+    choreo.noClap = Boolean(opts.clapOff || opts.noClap);
+    choreo.noKick = Boolean(opts.kickOff || opts.noKick);
+    clearSpecialModes(choreo);
+    choreo.flashPulse = preset.level >= 15 ? 1.0 : 0.45;
+
+    for (const d of dancers) {
+      d.swapEndBar = 0;
+      d.swapRole = 0;
+      clearSalsaShuffleState(d);
+    }
+
+    if (preset.mode === 'FEELS') {
+      choreo.isLocked = false;
+      choreo.feelsMode = true;
+      choreo.feelsLevel = preset.feelsLevel;
+      choreo.feelsOriginBar = totalBars;
+      const feelsPool = choreo.noClap ? [4, 5, 6, 2] : [1, 2, 4, 5, 6, 3];
+      const startIdx = Math.max(0, feelsPool.indexOf(preset.feelsLevel));
+      choreo.phraseVariety = {
+        kind: 'FEELS',
+        pool: feelsPool,
+        cursor: startIdx,
+        originBar: totalBars
+      };
+    } else if (preset.mode === 'CHAOS') {
+      choreo.isLocked = false;
+      choreo.chaosMode = true;
+      choreo.chaosLevel = preset.chaosLevel;
+      choreo.chaosOriginBar = totalBars;
+    } else if (preset.mode === 'MJ') {
+      choreo.isLocked = false;
+      choreo.mjMode = true;
+      choreo.mjOriginBar = totalBars;
+    } else if (preset.mode === 'SALSA') {
+      choreo.isLocked = false;
+      choreo.salsaLineMode = true;
+      choreo.salsaLineOriginBar = totalBars;
+    } else if (preset.mode === 'PATTERN') {
+      choreo.isLocked = false;
+      choreo.patternMode = true;
+      choreo.patternOriginBar = totalBars;
+      const startPatternMove = choreo.noKick ? MOVES.indexOf('SHIMMY') : HOUSE_INDEX;
+      for (const d of dancers) {
+        d.moveIdx = startPatternMove;
+      }
+    } else {
+      choreo.isLocked = false;
+      const moveIdx = Math.max(0, MOVES.indexOf(preset.moveName));
+      for (const d of dancers) {
+        d.moveIdx = moveIdx;
+      }
+      if (opts.phraseType === 'VERSE' || opts.phraseType === 'INTRO' || opts.phraseType === 'BUILD' || opts.phraseType === 'BREAKDOWN') {
+        const masterPool = ['HOUSE', '2-STEP', 'SHIMMY', 'SALSA-SHUFFLE', 'MOONWALK', 'ARMS', 'R-CLAP', 'L-CLAP'];
+        const groovePool = masterPool.filter(m => isMoveAllowed(m, choreo.noClap, choreo.noKick));
+        if (groovePool.length > 0) {
+          const startIdx = Math.max(0, groovePool.indexOf(preset.moveName));
+          choreo.phraseVariety = {
+            kind: 'GROOVE',
+            pool: groovePool,
+            cursor: startIdx,
+            originBar: totalBars
+          };
+        }
+      }
+    }
+
+    return preset;
   }
 
   global.StageDancers = {
@@ -3445,6 +4215,8 @@
     cycleTappedDancer,
     triggerRandomDance,
     applyCueMode,
+    resolveIntensityPreset,
+    applyIntensityPreset,
     drawStickDancer,
     drawVikingHelmet,
     drawCyberVisor,

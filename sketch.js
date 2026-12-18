@@ -6,6 +6,8 @@ let choreo;
 let dancers;
 let stageAssets;
 let hud;
+let cueLab;
+let lastCueLabBar = -1;
 
 const stageState = {
   sceneId: 'CLUB',
@@ -19,6 +21,8 @@ const stageState = {
   cryoBlastMs: 0,
   jncoMode: 'AUTO',
   showCameos: false,
+  cueLabOpen: false,
+  cueLabPlaying: false,
   trackId: null,
   lastCueKey: null
 };
@@ -36,6 +40,9 @@ let mjOriginDanceBeats = 0;
 let chaosOriginDanceBeats = 0;
 let lastChaosBar = null;
 let feelsOriginDanceBeats = 0;
+let salsaOriginDanceBeats = 0;
+let cameoPresence = 0.0;
+let cameoLastMs = 0;
 
 function syncUI() {
   if (!hud || !manifestStore || !clock || !choreo) return;
@@ -76,10 +83,12 @@ function setup() {
       chaosOriginDanceBeats = 0;
       lastChaosBar = null;
       feelsOriginDanceBeats = 0;
+      salsaOriginDanceBeats = 0;
       choreo.patternOriginBar = 0;
       choreo.mjOriginBar = 0;
       choreo.chaosOriginBar = 0;
       choreo.feelsOriginBar = 0;
+      choreo.salsaLineOriginBar = 0;
       StageDancers.resetSwapsOnBeatOne(dancers);
       syncUI();
     },
@@ -98,6 +107,8 @@ function setup() {
       choreo.pendingFeels = false;
       choreo.feelsLevel = 0;
       choreo.pendingFeelsLevel = 0;
+      choreo.salsaLineMode = false;
+      choreo.pendingSalsaLine = false;
       choreo.pendingUnisonHouse = true;
       syncUI();
     },
@@ -115,6 +126,8 @@ function setup() {
         choreo.pendingFeels = false;
         choreo.feelsLevel = 0;
         choreo.pendingFeelsLevel = 0;
+        choreo.salsaLineMode = false;
+        choreo.pendingSalsaLine = false;
         choreo.pendingPattern = true;
       }
       syncUI();
@@ -133,7 +146,29 @@ function setup() {
         choreo.pendingFeels = false;
         choreo.feelsLevel = 0;
         choreo.pendingFeelsLevel = 0;
+        choreo.salsaLineMode = false;
+        choreo.pendingSalsaLine = false;
         choreo.pendingMj = true;
+      }
+      syncUI();
+    },
+    onToggleSalsaLine: () => {
+      if (choreo.salsaLineMode || choreo.pendingSalsaLine) {
+        choreo.salsaLineMode = false;
+        choreo.pendingSalsaLine = false;
+      } else {
+        choreo.pendingUnisonHouse = false;
+        choreo.pendingPattern = false;
+        choreo.patternMode = false;
+        choreo.mjMode = false;
+        choreo.pendingMj = false;
+        choreo.chaosMode = false;
+        choreo.pendingChaos = false;
+        choreo.feelsMode = false;
+        choreo.pendingFeels = false;
+        choreo.feelsLevel = 0;
+        choreo.pendingFeelsLevel = 0;
+        choreo.pendingSalsaLine = true;
       }
       syncUI();
     },
@@ -162,10 +197,25 @@ function setup() {
       syncUI();
     },
     onToggleChaos: () => {
-      if (choreo.chaosMode || choreo.pendingChaos) {
-        choreo.chaosMode = false;
-        choreo.pendingChaos = false;
-        lastChaosBar = null;
+      if (choreo.pendingChaos) {
+        const cur = choreo.pendingChaosLevel || 1;
+        if (cur < 3) {
+          choreo.pendingChaosLevel = cur + 1;
+        } else {
+          choreo.pendingChaos = false;
+          choreo.pendingChaosLevel = 0;
+        }
+      } else if (choreo.chaosMode) {
+        const cur = choreo.chaosLevel || 1;
+        if (cur < 3) {
+          choreo.chaosLevel = cur + 1;
+          chaosOriginDanceBeats = danceBeats;
+          lastChaosBar = 0;
+        } else {
+          choreo.chaosMode = false;
+          choreo.chaosLevel = 0;
+          lastChaosBar = null;
+        }
       } else {
         choreo.pendingUnisonHouse = false;
         choreo.pendingPattern = false;
@@ -176,14 +226,17 @@ function setup() {
         choreo.feelsMode = false;
         choreo.feelsLevel = 0;
         choreo.pendingFeelsLevel = 0;
+        choreo.pendingSalsaLine = false;
+        choreo.salsaLineMode = false;
         choreo.pendingChaos = true;
+        choreo.pendingChaosLevel = 1;
       }
       syncUI();
     },
     onToggleFeels: () => {
       if (choreo.pendingFeels) {
         const cur = choreo.pendingFeelsLevel || 1;
-        if (cur < 3) {
+        if (cur < 6) {
           choreo.pendingFeelsLevel = cur + 1;
         } else {
           choreo.pendingFeels = false;
@@ -191,9 +244,9 @@ function setup() {
         }
       } else if (choreo.feelsMode) {
         const cur = choreo.feelsLevel || 1;
-        if (cur < 3) {
+        if (cur < 6) {
           choreo.feelsLevel = cur + 1;
-          if (choreo.feelsLevel === 3) {
+          if (choreo.feelsLevel >= 3) {
             feelsOriginDanceBeats = danceBeats;
           }
         } else {
@@ -208,7 +261,10 @@ function setup() {
         choreo.mjMode = false;
         choreo.pendingChaos = false;
         choreo.chaosMode = false;
+        choreo.chaosLevel = 0;
         lastChaosBar = null;
+        choreo.pendingSalsaLine = false;
+        choreo.salsaLineMode = false;
         choreo.pendingFeels = true;
         choreo.pendingFeelsLevel = 1;
       }
@@ -246,8 +302,44 @@ function setup() {
     onToggleOverride: () => {
       clock.setManualOverride(!clock.state.manualOverride);
       syncUI();
+    },
+    onToggleCueLab: () => {
+      if (cueLab) {
+        cueLab.toggleOpen();
+      }
     }
   });
+
+  if (globalThis.StageCueLab) {
+    cueLab = StageCueLab.createCueLab({
+      getSceneOrder: () => manifestStore.getSceneOrder(),
+      getMasterBpm: () => clock.state.bpm,
+      getMasterSnap: () => clock.tick(millis()),
+      onOpenChanged: (isOpen) => {
+        stageState.cueLabOpen = isOpen;
+        syncUI();
+      },
+      onSkinChanged: () => {
+        syncUI();
+      },
+      onBpmChanged: (nextBpm) => {
+        clock.setBPM(nextBpm, millis());
+        syncUI();
+      },
+      onCueMapChanged: (patch) => {
+        manifestStore.mergeManifestPatch(patch);
+        const tids = patch && patch.trackCueMaps ? Object.keys(patch.trackCueMaps) : [];
+        if (tids.length > 0) {
+          stageState.trackId = tids[0];
+          manifestStore.store.activeTrackId = tids[0];
+        }
+      },
+      onPreviewCue: (cue) => {
+        const snap = clock.tick(millis());
+        applyCueLabCue(cue, snap.totalBars);
+      }
+    });
+  }
 
   syncUI();
 
@@ -267,16 +359,53 @@ function windowResized() {
   resizeCanvas(windowWidth, windowHeight);
 }
 
-function touchStarted() {
+function isPointerInOverlay(xPx, yPx) {
   const hudBottom = hud ? hud.getHudBottomPx() + 6 : 60;
-  if (mouseY < hudBottom) return;
+  if (yPx < hudBottom) return true;
+  if (cueLab && cueLab.isPointInOverlay(xPx, yPx)) return true;
+  return false;
+}
+
+function touchStarted() {
+  if (isPointerInOverlay(mouseX, mouseY)) return;
   handleCanvasTap(mouseX);
 }
 
 function mousePressed() {
-  const hudBottom = hud ? hud.getHudBottomPx() + 6 : 60;
-  if (mouseY < hudBottom) return;
+  if (isPointerInOverlay(mouseX, mouseY)) return;
   handleCanvasTap(mouseX);
+}
+
+function applyCueLabCue(cue, totalBars) {
+  if (!cue) return;
+  const preset = StageDancers.applyIntensityPreset(
+    choreo,
+    dancers,
+    cue.intensity || 10,
+    { kickOff: Boolean(cue.kickOff), clapOff: Boolean(cue.clapOff), phraseType: cue.phrase },
+    totalBars || 0
+  );
+  stageState.looseness = preset.looseness;
+  if (preset.mode === 'FEELS') feelsOriginDanceBeats = danceBeats;
+  else if (preset.mode === 'CHAOS') {
+    chaosOriginDanceBeats = danceBeats;
+    lastChaosBar = 0;
+  } else if (preset.mode === 'MJ') mjOriginDanceBeats = danceBeats;
+  else if (preset.mode === 'SALSA') salsaOriginDanceBeats = danceBeats;
+
+  if (typeof cue.sceneId === 'string' && manifestStore.store.config.scenes[cue.sceneId]) {
+    stageState.sceneId = cue.sceneId;
+  }
+  stageState.lightsMode = cue.lightsMode || preset.lightsMode;
+  stageState.laserMode = cue.laserMode || preset.laserMode;
+  stageState.smokeMode = cue.smokeMode || preset.smokeMode;
+  const nextCryo = cue.cryoMode || preset.cryoMode;
+  stageState.cryoMode = nextCryo;
+  if (nextCryo === 'BLAST' || nextCryo === 'RIP') {
+    stageState.cryoBlastMs = millis();
+  }
+  stageState.showCameos = typeof cue.cameos === 'boolean' ? cue.cameos : preset.showCameos;
+  syncUI();
 }
 
 function handleCanvasTap(tapX) {
@@ -289,6 +418,7 @@ function handleCanvasTap(tapX) {
 }
 
 function evaluateActiveTrackCues(clockSnap) {
+  if (cueLab && cueLab.state.isPlaying) return;
   const activeTrackId = manifestStore.store.activeTrackId || stageState.trackId;
   if (!activeTrackId || clock.state.manualOverride) return;
 
@@ -299,6 +429,10 @@ function evaluateActiveTrackCues(clockSnap) {
   if (cueKey === stageState.lastCueKey) return;
   stageState.lastCueKey = cueKey;
 
+  if (typeof cue.intensity === 'number') {
+    applyCueLabCue(cue, clockSnap.totalBars);
+    return;
+  }
   if (typeof cue.sceneId === 'string' && manifestStore.store.config.scenes[cue.sceneId]) {
     stageState.sceneId = cue.sceneId;
   }
@@ -313,10 +447,38 @@ function evaluateActiveTrackCues(clockSnap) {
 
 function draw() {
   const nowMs = millis();
-  const snap = clock.tick(nowMs);
+  const cueFrame = cueLab ? cueLab.tickPlayback() : null;
+  const wasCuePlaying = stageState.cueLabPlaying;
+  stageState.cueLabPlaying = Boolean(cueFrame && cueFrame.isPlaying);
+  if (wasCuePlaying !== stageState.cueLabPlaying) syncUI();
+
+  let snap = clock.tick(nowMs);
+  if (cueFrame && cueFrame.isPlaying) {
+    if (!cueFrame.isSyncedToGlobal) {
+      const barChanged = cueFrame.totalBars !== lastCueLabBar;
+      lastCueLabBar = cueFrame.totalBars;
+      snap = Object.assign({}, snap, {
+        bpm: cueFrame.bpm,
+        totalBeats: cueFrame.totalBeats,
+        beatPhase: cueFrame.beatPhase,
+        beatInBar: cueFrame.beatInBar,
+        totalBars: cueFrame.totalBars,
+        barChanged
+      });
+    } else {
+      lastCueLabBar = -1;
+    }
+    if (cueFrame.triggeredCue) {
+      applyCueLabCue(cueFrame.triggeredCue, snap.totalBars);
+    }
+  } else {
+    lastCueLabBar = -1;
+  }
 
   const deltaBeats = snap.totalBeats - prevMasterBeats;
-  if (deltaBeats < 0 || deltaBeats > 2.0) {
+  if (cueFrame && cueFrame.isPlaying && !cueFrame.isSyncedToGlobal && cueFrame.loopLenBeats > 0 && deltaBeats < -0.5) {
+    danceBeats += Math.max(0, deltaBeats + cueFrame.loopLenBeats) * stageState.breakScale;
+  } else if (deltaBeats < 0 || deltaBeats > 2.0) {
     danceBeats = snap.totalBeats * stageState.breakScale;
   } else {
     danceBeats += deltaBeats * stageState.breakScale;
@@ -339,7 +501,12 @@ function draw() {
       onFeelsStarted: () => {
         feelsOriginDanceBeats = danceBeats;
         syncUI();
-      }
+      },
+      onSalsaLineStarted: () => {
+        salsaOriginDanceBeats = danceBeats;
+        syncUI();
+      },
+      onVarietyRotated: syncUI
     });
   }
 
@@ -373,11 +540,21 @@ function draw() {
   } else {
     lastChaosBar = null;
   }
-  const chaosState = choreo.chaosMode ? { active: true, barIn16: chaosBar } : null;
+  const chaosState = choreo.chaosMode
+    ? { active: true, barIn16: chaosBar, chaosLevel: choreo.chaosLevel || 1 }
+    : null;
   const feelsBeats = Math.max(0, danceBeats - feelsOriginDanceBeats);
   const feelsBar = choreo.feelsMode ? (Math.floor(feelsBeats / 4.0) % 16) : null;
+  const salsaBeats = choreo.salsaLineMode ? Math.max(0, danceBeats - salsaOriginDanceBeats) : danceBeats;
+  const feelsTints = { 4: [80, 228, 255], 5: [62, 232, 168], 6: [220, 145, 255] };
   const atmosphereState = chaosState || (choreo.feelsMode
-    ? { active: true, isFeels: true, feelsSolid: choreo.feelsLevel >= 2, barIn16: feelsBar }
+    ? {
+        active: true,
+        isFeels: true,
+        feelsSolid: choreo.feelsLevel === 2 || choreo.feelsLevel === 4 || choreo.feelsLevel === 5,
+        feelsTint: feelsTints[choreo.feelsLevel] || null,
+        barIn16: feelsBar
+      }
     : null);
 
   const frameInfo = StageRenderer.renderStage(
@@ -392,7 +569,13 @@ function draw() {
   );
 
   const floorDrop = Math.min(62 * stageScale, Math.max(0, (height - frameInfo.floorY) * 0.46));
-  const dancerFloorY = frameInfo.floorY + floorDrop;
+  let dancerFloorY = frameInfo.floorY + floorDrop;
+  if (cueLab && cueLab.state.isOpen) {
+    const deckTop = cueLab.getDeckTopPx();
+    if (deckTop > 180 && deckTop < height) {
+      dancerFloorY = Math.min(dancerFloorY, deckTop - 16 * stageScale);
+    }
+  }
 
   const fxState = {
     lightsMode: stageState.lightsMode,
@@ -422,9 +605,21 @@ function draw() {
         ? (chaosBar < 8 ? 'FIST' : 'JUMP')
         : (choreo.mjMode
             ? 'MJ'
-            : StageDancers.MOVES[(dancers[1] && typeof dancers[1].moveIdx === 'number') ? dancers[1].moveIdx : 2]));
+            : (choreo.salsaLineMode
+                ? 'SALSA-SHUFFLE'
+                : StageDancers.MOVES[(dancers[1] && typeof dancers[1].moveIdx === 'number') ? dancers[1].moveIdx : 2])));
 
-  if (stageState.showCameos) {
+  const cameoDtSec = cameoLastMs > 0 ? Math.min(0.08, Math.max(0, (nowMs - cameoLastMs) / 1000)) : 0.016;
+  cameoLastMs = nowMs;
+  const cameoTarget = stageState.showCameos ? 1.0 : 0.0;
+  const cameoRate = cameoDtSec / 1.15;
+  if (cameoPresence < cameoTarget) {
+    cameoPresence = Math.min(cameoTarget, cameoPresence + cameoRate);
+  } else if (cameoPresence > cameoTarget) {
+    cameoPresence = Math.max(cameoTarget, cameoPresence - cameoRate);
+  }
+
+  if (stageState.showCameos || cameoPresence > 0.001) {
     StageDancers.renderCameoSlots(
       scene,
       danceBeats,
@@ -438,10 +633,12 @@ function draw() {
         crewMove: crewLeadMove,
         mjBeats,
         chaosBar,
+        chaosLevel: choreo.chaosLevel || 1,
         feelsBar,
         feelsLevel: choreo.feelsLevel,
         masterTotalBeats: snap.totalBeats,
-        floorDrop: scene.id === 'SALSA' ? 0 : floorDrop
+        floorDrop: scene.id === 'SALSA' ? 0 : floorDrop,
+        cameoPresence
       }
     );
   }
@@ -453,7 +650,7 @@ function draw() {
       ? 'FEELS'
       : (choreo.chaosMode
           ? (chaosBar < 8 ? 'FIST' : 'JUMP')
-          : (choreo.mjMode ? 'MJ' : StageDancers.MOVES[d.moveIdx]));
+          : (choreo.mjMode ? 'MJ' : (choreo.salsaLineMode ? 'SALSA-SHUFFLE' : StageDancers.MOVES[d.moveIdx])));
     StageDancers.drawStickDancer(
       d,
       activeMove,
@@ -465,7 +662,7 @@ function draw() {
       snap.totalBars,
       scene,
       stageState.looseness,
-      { masterTotalBeats: snap.totalBeats, mjBeats, chaosBar, chaosBeats, feelsBar, feelsBeats, feelsLevel: choreo.feelsLevel, showJnco }
+      { masterTotalBeats: snap.totalBeats, mjBeats, salsaBeats, isSalsaLine: choreo.salsaLineMode, chaosBar, chaosLevel: choreo.chaosLevel || 1, chaosBeats, feelsBar, feelsBeats, feelsLevel: choreo.feelsLevel, showJnco }
     );
   }
 

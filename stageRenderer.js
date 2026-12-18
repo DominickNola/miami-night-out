@@ -1685,6 +1685,153 @@
     line(width * bounds.xMinFrac, floorY, width * bounds.xMaxFrac, floorY);
   }
 
+  function drawBeachTowel(cx, cy, w, h, colA, colB, tilt, s) {
+    push();
+    translate(cx, cy);
+    // Perspective trapezoidal beach towel resting flat on the warm sand
+    const topW = w * 0.78;
+    const botW = w;
+    const hh = h * 0.5;
+    fill(192, 158, 96, 130);
+    noStroke();
+    quad(-topW * 0.5 + 2 * s, -hh + 2 * s, topW * 0.5 + 2 * s, -hh + 2 * s, botW * 0.5 + 2 * s, hh + 2 * s, -botW * 0.5 + 2 * s, hh + 2 * s);
+
+    // Base towel body & crisp bold beach stripes
+    fill(colA[0], colA[1], colA[2]);
+    stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+    strokeWeight(1.5 * s);
+    strokeJoin(ROUND);
+    quad(-topW * 0.5 + tilt * s, -hh, topW * 0.5 + tilt * s, -hh, botW * 0.5, hh, -botW * 0.5, hh);
+
+    noStroke();
+    fill(colB[0], colB[1], colB[2]);
+    for (let st = 0; st < 3; st++) {
+      const f0 = (st * 2 + 1) / 7;
+      const f1 = (st * 2 + 2) / 7;
+      const lx0 = lerp(-topW * 0.5 + tilt * s, topW * 0.5 + tilt * s, f0);
+      const lx1 = lerp(-topW * 0.5 + tilt * s, topW * 0.5 + tilt * s, f1);
+      const bx0 = lerp(-botW * 0.5, botW * 0.5, f0);
+      const bx1 = lerp(-botW * 0.5, botW * 0.5, f1);
+      quad(lx0, -hh + 1.2 * s, lx1, -hh + 1.2 * s, bx1, hh - 1.2 * s, bx0, hh - 1.2 * s);
+    }
+
+    // Little white cotton fringe tassels along front & back ends
+    stroke(248, 246, 238);
+    strokeWeight(1.1 * s);
+    for (let t = 0; t <= 6; t++) {
+      const ft = t / 6;
+      const fx = lerp(-botW * 0.46, botW * 0.46, ft);
+      line(fx, hh, fx, hh + 2.8 * s);
+      const tx = lerp(-topW * 0.46, topW * 0.46, ft) + tilt * s;
+      line(tx, -hh, tx, -hh - 2.2 * s);
+    }
+    pop();
+  }
+
+  function drawBeachSandcastle(cx, baseY, flagCol, totalBeats, s) {
+    push();
+    translate(cx, baseY);
+
+    // Soft packed sand mound base under castle
+    noStroke();
+    fill(210, 174, 108);
+    ellipse(0, 1 * s, 52 * s, 11 * s);
+
+    const sandLight = [228, 192, 126];
+    const sandDark = [194, 156, 92];
+    const towers = [
+      { x: -13 * s, w: 13 * s, h: 20 * s, merlons: 3 },
+      { x: 13 * s,  w: 13 * s, h: 20 * s, merlons: 3 },
+      { x: 0,       w: 18 * s, h: 30 * s, merlons: 4 }
+    ];
+
+    // Draw side towers then center keep tower with crenellated battlements
+    for (const tw of towers) {
+      fill(sandLight[0], sandLight[1], sandLight[2]);
+      stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+      strokeWeight(1.4 * s);
+      rectMode(CORNER);
+      rect(tw.x - tw.w * 0.5, -tw.h, tw.w, tw.h, 1.5 * s);
+
+      // Right-edge sand shading band
+      noStroke();
+      fill(sandDark[0], sandDark[1], sandDark[2], 155);
+      rect(tw.x + tw.w * 0.14, -tw.h + 1 * s, tw.w * 0.32, tw.h - 2 * s);
+
+      // Castle battlement merlons along top
+      fill(sandLight[0], sandLight[1], sandLight[2]);
+      stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+      strokeWeight(1.2 * s);
+      const mw = tw.w / (tw.merlons * 1.75);
+      for (let m = 0; m < tw.merlons; m++) {
+        const mx = lerp(tw.x - tw.w * 0.44, tw.x + tw.w * 0.44 - mw, m / (tw.merlons - 1));
+        rect(mx, -tw.h - 4.2 * s, mw, 4.5 * s, 0.8 * s);
+      }
+    }
+
+    // Center dark arched castle gate
+    fill(92, 68, 38);
+    stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+    strokeWeight(1.2 * s);
+    arc(0, 0, 8.5 * s, 18 * s, Math.PI, TWO_PI, CHORD);
+
+    // Flagpole & fluttering triangular beach pennant atop center keep
+    const poleX = 0;
+    const poleTop = -44 * s;
+    const flutter = Math.sin(totalBeats * Math.PI + cx * 0.05) * 2.2 * s;
+    stroke(92, 62, 34);
+    strokeWeight(1.5 * s);
+    line(poleX, -30 * s, poleX, poleTop);
+    fill(flagCol[0], flagCol[1], flagCol[2]);
+    stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+    strokeWeight(1.1 * s);
+    triangle(poleX, poleTop, poleX + 12 * s, poleTop + 4 * s + flutter * 0.4, poleX, poleTop + 8 * s);
+    pop();
+  }
+
+  function drawBeachBucketAndShovel(cx, baseY, bucketCol, shovelCol, tiltDir, s) {
+    push();
+    translate(cx, baseY);
+
+    // Tapered plastic beach pail + rim + wire carry handle
+    fill(bucketCol[0], bucketCol[1], bucketCol[2]);
+    stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+    strokeWeight(1.4 * s);
+    strokeJoin(ROUND);
+    quad(-7.5 * s, -14 * s, 7.5 * s, -14 * s, 5.5 * s, 0, -5.5 * s, 0);
+
+    // White top plastic lip
+    fill(248, 250, 255);
+    rectMode(CENTER);
+    rect(0, -14 * s, 16.5 * s, 3.2 * s, 1.2 * s);
+
+    // Curved metal bail handle draped down front of bucket
+    noFill();
+    stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+    strokeWeight(1.4 * s);
+    arc(0, -13 * s, 15 * s, 11 * s, 0.1 * Math.PI, 0.9 * Math.PI);
+
+    // Bright plastic sand shovel leaning in the sand next to the pail
+    push();
+    translate(tiltDir * 11.5 * s, -5.5 * s);
+    rotate(tiltDir * 0.38);
+    // Shaft & D-grip handle
+    stroke(shovelCol[0], shovelCol[1], shovelCol[2]);
+    strokeWeight(2.4 * s);
+    line(0, -12 * s, 0, 5 * s);
+    noFill();
+    stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+    strokeWeight(1.3 * s);
+    rect(0, -14.5 * s, 6.2 * s, 4.2 * s, 1.5 * s);
+    // Curved scoop blade buried slightly into sand
+    fill(shovelCol[0], shovelCol[1], shovelCol[2]);
+    stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+    strokeWeight(1.3 * s);
+    arc(0, 3 * s, 8.8 * s, 11 * s, 0, Math.PI, CHORD);
+    pop();
+    pop();
+  }
+
   function drawBeachEnvironment(assets, scene, floorY, totalBeats, beatPhase, beatInBar, kickPunch, snareSnap, stageScale, critterBars) {
     const horizonY = height * (typeof scene.horizonYFrac === 'number' ? scene.horizonYFrac : 0.56);
     const tideOffset = Math.sin(totalBeats * HALF_PI) * 5 * stageScale;
@@ -1759,9 +1906,184 @@
     strokeWeight(2 * stageScale);
     line(0, floorY, width, floorY);
 
+    // Sandcastles, buckets, shovels, and striped beach towels across the warm beach sand
+    drawBeachTowel(width * 0.095, floorY + 28 * stageScale, 66 * stageScale, 20 * stageScale, [242, 86, 94], [252, 248, 232], 8, stageScale);
+    drawBeachSandcastle(width * 0.168, floorY + 12 * stageScale, [242, 68, 72], totalBeats, stageScale * 0.96);
+    drawBeachBucketAndShovel(width * 0.372, floorY + 15 * stageScale, [232, 62, 62], [255, 206, 48], 1, stageScale * 0.96);
+    drawBeachSandcastle(width * 0.622, floorY + 11 * stageScale, [36, 178, 218], totalBeats + 1.4, stageScale * 0.88);
+    drawBeachBucketAndShovel(width * 0.668, floorY + 16 * stageScale, [32, 178, 216], [255, 118, 56], -1, stageScale * 0.94);
+    drawBeachTowel(width * 0.895, floorY + 26 * stageScale, 66 * stageScale, 19 * stageScale, [32, 192, 210], [255, 206, 56], -8, stageScale);
+
     if (critter.name === 'CRAB') {
       drawBeachCrab(critter, totalBeats, floorY, stageScale);
     }
+  }
+
+  // First-person open round kettle BBQ grill reaching up from bottom foreground edge of monitor
+  function drawBeachForegroundGrill(totalBeats, stageScale) {
+    const baseS = stageScale * 1.15;
+    const s = baseS * 2.0; // Twice as big while keeping right rim anchored in the same horizontal spot
+    const gx = width * 0.875 - 70 * baseS;
+    const gy = height - 22 * s;
+    const rx = 70 * s;
+    const ry = 25 * s;
+    const secNow = millis() * 0.001;
+    const emberPulse = 0.72 + 0.28 * Math.sin(secNow * 3.4);
+
+    push();
+    translate(gx, gy);
+
+    // Subtle ground shadow beneath grill legs reaching down past monitor rim
+    noStroke();
+    fill(186, 152, 92, 130);
+    ellipse(0, 26 * s, rx * 1.75, 16 * s);
+
+    // Metallic aluminum tripod legs extending below bottom frame of screen
+    stroke(188, 198, 212);
+    strokeWeight(4.2 * s);
+    strokeCap(ROUND);
+    line(-rx * 0.56, 10 * s, -rx * 0.68, 42 * s);
+    line(rx * 0.56, 10 * s, rx * 0.68, 42 * s);
+    line(0, 16 * s, 0, 44 * s);
+
+    // Deep glossy crimson-red Weber-style kettle bowl body
+    fill(192, 38, 42);
+    stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+    strokeWeight(2.0 * s);
+    arc(0, 0, rx * 2, ry * 2.65, 0, Math.PI, CHORD);
+
+    // Dark interior heat basin + glowing orange-red hardwood charcoal ember bed
+    fill(26, 22, 22);
+    stroke(132, 142, 156);
+    strokeWeight(2.2 * s);
+    ellipse(0, 0, rx * 2, ry * 2);
+
+    noStroke();
+    fill(255, 88, 22, 130 * emberPulse);
+    ellipse(0, 3 * s, rx * 1.56, ry * 1.38);
+    fill(255, 158, 36, 95 * emberPulse);
+    ellipse(0, 2 * s, rx * 1.12, ry * 0.96);
+
+    // Charcoal briquettes peeking through glowing orange coals
+    fill(38, 28, 26);
+    for (const c of [[-32, 4], [-14, 7], [6, 5], [26, 7], [-22, -2], [0, 0], [20, -2]]) {
+      ellipse(c[0] * s, c[1] * s, 12 * s, 6 * s);
+    }
+
+    // Chrome stainless-steel cooking grate bars across the open round rim
+    stroke(212, 222, 234, 210);
+    strokeWeight(1.25 * s);
+    for (let g = -4; g <= 4; g++) {
+      const fy = (g / 5) * ry * 0.92;
+      const chordHalfW = rx * Math.sqrt(Math.max(0, 1 - (fy / ry) * (fy / ry)));
+      line(-chordHalfW + 3 * s, fy, chordHalfW - 3 * s, fy);
+    }
+    noFill();
+    stroke(224, 232, 244);
+    strokeWeight(2.2 * s);
+    ellipse(0, 0, rx * 2, ry * 2);
+
+    // Side insulated black kettle handles
+    fill(30, 34, 42);
+    stroke(196, 206, 220);
+    strokeWeight(1.2 * s);
+    rectMode(CENTER);
+    rect(-rx - 5 * s, 0, 11 * s, 5.2 * s, 2 * s);
+    rect(rx + 5 * s, 0, 11 * s, 5.2 * s, 2 * s);
+
+    // Sizzling BBQ Burgers (thick seared patties + melted cheddar cheese + grill sear marks)
+    const burgers = [
+      { x: -34 * s, y: -4 * s, cheese: true },
+      { x: -12 * s, y: 6 * s,  cheese: true }
+    ];
+    for (const bg of burgers) {
+      fill(96, 48, 26);
+      stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+      strokeWeight(1.2 * s);
+      ellipse(bg.x, bg.y, 20 * s, 10.5 * s);
+      stroke(38, 18, 12);
+      strokeWeight(1.0 * s);
+      line(bg.x - 5 * s, bg.y - 3 * s, bg.x + 4 * s, bg.y + 3 * s);
+      if (bg.cheese) {
+        fill(255, 204, 44);
+        noStroke();
+        quad(bg.x - 7 * s, bg.y - 2 * s, bg.x + 7 * s, bg.y - 2 * s, bg.x + 5 * s, bg.y + 3.5 * s, bg.x - 8 * s, bg.y + 2 * s);
+      }
+    }
+
+    // Sizzling BBQ Chicken Drumsticks (golden glaze + white bone tips)
+    const drumsticks = [
+      { x: 10 * s, y: -7 * s, rot: -0.22 },
+      { x: 34 * s, y: -2 * s, rot: 0.25 }
+    ];
+    for (const dm of drumsticks) {
+      push();
+      translate(dm.x, dm.y);
+      rotate(dm.rot);
+      fill(248, 244, 232);
+      stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+      strokeWeight(1.0 * s);
+      rect(10 * s, 0, 8 * s, 3.0 * s, 1.2 * s);
+      circle(14 * s, -1.2 * s, 3.0 * s);
+      circle(14 * s, 1.2 * s, 3.0 * s);
+      fill(198, 94, 34);
+      ellipse(-1 * s, 0, 19 * s, 9.5 * s);
+      stroke(78, 32, 12);
+      strokeWeight(1.0 * s);
+      line(-4 * s, -3 * s, -2 * s, 3 * s);
+      line(2 * s, -3 * s, 4 * s, 3 * s);
+      pop();
+    }
+
+    // Sizzling Plump Hot Dogs with diagonal grill marks
+    const hotdogs = [
+      { x: 18 * s, y: 9 * s,  rot: -0.10 },
+      { x: -34 * s, y: 9 * s, rot: 0.16 }
+    ];
+    for (const hd of hotdogs) {
+      push();
+      translate(hd.x, hd.y);
+      rotate(hd.rot);
+      fill(214, 76, 44);
+      stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+      strokeWeight(1.1 * s);
+      rectMode(CENTER);
+      rect(0, 0, 21 * s, 6.2 * s, 3.1 * s);
+      stroke(54, 18, 12);
+      strokeWeight(0.95 * s);
+      for (const sx of [-5, 0, 5]) {
+        line(sx * s, -2.5 * s, (sx + 2) * s, 2.5 * s);
+      }
+      pop();
+    }
+
+    // First-person stainless BBQ tongs reaching in from bottom-right monitor edge onto the grate
+    push();
+    translate(44 * s, 12 * s);
+    rotate(-0.62);
+    stroke(224, 232, 244);
+    strokeWeight(2.2 * s);
+    line(0, 0, -24 * s, -22 * s);
+    line(3 * s, -2 * s, -18 * s, -26 * s);
+    fill(32, 36, 46);
+    noStroke();
+    rect(2 * s, 2 * s, 9 * s, 5 * s, 1.5 * s);
+    pop();
+
+    // Continuous curling wisps of aromatic BBQ grill smoke drifting upward into the beach breeze
+    noStroke();
+    for (let k = 0; k < 14; k++) {
+      const cycle = (secNow * 0.42 + k / 14) % 1.0;
+      const startX = lerp(-42 * s, 40 * s, (k * 0.37) % 1.0);
+      const sx = startX + Math.sin(cycle * Math.PI * 3.0 + k * 1.4) * (10 + cycle * 16) * s - cycle * 12 * s;
+      const sy = -4 * s - cycle * 105 * s;
+      const rad = (7 + cycle * 24) * s;
+      const alpha = Math.sin(cycle * Math.PI) * 92;
+      fill(246, 248, 252, alpha);
+      ellipse(sx, sy, rad * 1.25, rad * 0.85);
+    }
+
+    pop();
   }
 
   function drawRooftopEnvironment(scene, floorY, totalBeats, beatInBar, kickPunch, stageScale, critterBars) {
@@ -3043,30 +3365,88 @@
   }
 
   function drawSalsaChandelier(x, y, kickPunch, s, phaseOffset) {
-    const shimmer = 0.65 + 0.35 * Math.sin(millis() * 0.004 + phaseOffset);
+    const secNow = millis() * 0.001;
+    const shimmer = 0.78 + 0.22 * Math.sin(secNow * 4.5 + phaseOffset);
     push();
     translate(x, y);
 
-    // Warm chandelier halo
+    // Warm golden ambient chandelier halo across ceiling
     noStroke();
-    fill(255, 224, 140, (32 + kickPunch * 34) * shimmer);
-    circle(0, 14 * s, 68 * s);
+    fill(255, 206, 98, (46 + kickPunch * 28) * shimmer);
+    ellipse(0, 16 * s, 118 * s, 72 * s);
+    fill(255, 232, 165, 38 * shimmer);
+    ellipse(0, 14 * s, 82 * s, 48 * s);
 
-    // Chain & brass frame
-    stroke(170, 138, 72);
-    strokeWeight(1.8 * s);
-    line(0, -24 * s, 0, 2 * s);
-    line(-20 * s, 6 * s, 20 * s, 6 * s);
-    line(-13 * s, 15 * s, 13 * s, 15 * s);
+    // Ceiling medallion & heavy antique-bronze hanging rod/chain
+    fill(102, 74, 42);
+    stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+    strokeWeight(1.4 * s);
+    ellipse(0, -24 * s, 16 * s, 5 * s);
+    stroke(68, 48, 28);
+    strokeWeight(2.4 * s);
+    line(0, -24 * s, 0, 22 * s);
 
-    // Crystal drops & warm candle bulbs
-    noStroke();
-    for (let i = -2; i <= 2; i++) {
-      fill(255, 245, 210, 210 + kickPunch * 45);
-      circle(i * 9 * s, 3 * s, 4.5 * s);
-      fill(255, 252, 240, 200);
-      triangle(i * 7 * s - 2 * s, 10 * s, i * 7 * s + 2 * s, 10 * s, i * 7 * s, 20 * s);
+    // Two-tier scrolled bronze & brass chandelier arms
+    const tiers = [
+      { y: 18 * s, hw: 34 * s, candles: 5, crystalDrop: 12 * s },
+      { y: 2 * s,  hw: 21 * s, candles: 3, crystalDrop: 9 * s }
+    ];
+    for (const tier of tiers) {
+      // Scrolled bronze arm bowl curve
+      noFill();
+      stroke(72, 52, 30);
+      strokeWeight(2.6 * s);
+      arc(0, tier.y - 4 * s, tier.hw * 2, 14 * s, 0.04 * Math.PI, 0.96 * Math.PI);
+      stroke(194, 150, 66);
+      strokeWeight(1.2 * s);
+      line(-tier.hw, tier.y, tier.hw, tier.y);
+
+      // Draped crystal prism swag beads & faceted diamond teardrops
+      for (let c = 0; c < tier.candles; c++) {
+        const ft = tier.candles === 1 ? 0.5 : c / (tier.candles - 1);
+        const cx = lerp(-tier.hw * 0.92, tier.hw * 0.92, ft);
+        const cy = tier.y + Math.sin(ft * Math.PI) * 3.0 * s;
+
+        // Hanging crystal prism drop below each arm
+        fill(218, 240, 255, 225);
+        stroke(112, 144, 176);
+        strokeWeight(0.95 * s);
+        const dropTop = cy + 2 * s;
+        const dropBot = dropTop + tier.crystalDrop;
+        quad(cx, dropTop, cx + 2.8 * s, lerp(dropTop, dropBot, 0.55), cx, dropBot, cx - 2.8 * s, lerp(dropTop, dropBot, 0.55));
+
+        // Wax candle stick & brass bobeche saucer
+        fill(186, 144, 62);
+        stroke(68, 48, 28);
+        strokeWeight(0.9 * s);
+        rectMode(CENTER);
+        rect(cx, cy - 1 * s, 6.2 * s, 2.2 * s, 1 * s);
+        fill(252, 248, 234);
+        stroke(148, 134, 114);
+        strokeWeight(0.8 * s);
+        rect(cx, cy - 6.5 * s, 3.8 * s, 9.5 * s, 1 * s);
+
+        // Organic independent flickering candle flame + warm halo
+        const fSeed = phaseOffset + c * 2.17 + tier.y * 0.1;
+        const flick = 0.80 + 0.20 * Math.sin(secNow * 11.5 + fSeed) * Math.cos(secNow * 7.3 + fSeed * 0.7);
+        const swayX = Math.sin(secNow * 9.0 + fSeed) * 1.1 * s;
+        const fy = cy - 12.5 * s;
+
+        noStroke();
+        fill(255, 196, 68, 95 * flick);
+        circle(cx + swayX * 0.4, fy - 2 * s, 12 * s * flick);
+        fill(255, 134, 28, 235);
+        triangle(cx - 2.3 * s, fy + 1.5 * s, cx + 2.3 * s, fy + 1.5 * s, cx + swayX, fy - 7.5 * s * flick);
+        fill(255, 244, 168, 245);
+        ellipse(cx + swayX * 0.35, fy - 1.5 * s, 2.2 * s, 4.2 * s * flick);
+      }
     }
+
+    // Center crystal finial pendant at the very bottom
+    fill(218, 240, 255, 235);
+    stroke(112, 144, 176);
+    strokeWeight(1.0 * s);
+    quad(0, 22 * s, 3.8 * s, 28 * s, 0, 35 * s, -3.8 * s, 28 * s);
     pop();
   }
 
@@ -3423,6 +3803,286 @@
     pop();
   }
 
+  // Compact vector car parked in strip mall lot, scaled proportionally to ~44*s background dancers
+  function drawLotCar(cx, baseY, dir, bodyCol, isSuv, s) {
+    push();
+    translate(cx, baseY);
+    scale(dir, 1);
+
+    const w = (isSuv ? 52 : 56) * s;
+    const h = (isSuv ? 26 : 22) * s;
+
+    // Ground shadow on asphalt stall
+    noStroke();
+    fill(32, 34, 42, 165);
+    ellipse(0, 1.5 * s, w * 1.04, 6 * s);
+
+    // Lower chassis & upper cabin profile
+    fill(bodyCol[0], bodyCol[1], bodyCol[2]);
+    stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+    strokeWeight(1.15 * s);
+    strokeJoin(ROUND);
+    rectMode(CENTER);
+    rect(0, -h * 0.34, w, h * 0.48, 3.5 * s);
+
+    // Tapered roof greenhouse
+    beginShape();
+    vertex(-w * 0.34, -h * 0.55);
+    vertex(-w * (isSuv ? 0.24 : 0.16), -h * 0.96);
+    vertex(w * (isSuv ? 0.26 : 0.18), -h * 0.96);
+    vertex(w * 0.32, -h * 0.55);
+    endShape(CLOSE);
+
+    // Windshield & side glass windows
+    fill(142, 186, 214);
+    noStroke();
+    quad(-w * 0.27, -h * 0.58, -w * (isSuv ? 0.20 : 0.13), -h * 0.88, -w * 0.02, -h * 0.88, -w * 0.02, -h * 0.58);
+    quad(w * 0.02, -h * 0.58, w * 0.02, -h * 0.88, w * (isSuv ? 0.21 : 0.14), -h * 0.88, w * 0.26, -h * 0.58);
+
+    // Amber headlights & red taillights
+    fill(255, 232, 148);
+    rect(-w * 0.48, -h * 0.38, 3.2 * s, 3.4 * s, 1 * s);
+    fill(224, 44, 52);
+    rect(w * 0.48, -h * 0.38, 2.8 * s, 3.4 * s, 1 * s);
+
+    // Tires & alloy hubs
+    for (const wx of [-w * 0.30, w * 0.30]) {
+      fill(24, 26, 32);
+      stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+      strokeWeight(1.0 * s);
+      circle(wx, -3.5 * s, 9.0 * s);
+      fill(198, 206, 218);
+      noStroke();
+      circle(wx, -3.5 * s, 4.2 * s);
+    }
+    pop();
+  }
+
+  // Outdoor sidewalk passerby strolling past windows (64 bars L->R, 64 wait, 64 R->L, 64 wait)
+  function drawSalsaSidewalkPasserby(totalBeats, horizonY, s, clipX, clipY, clipW, clipH) {
+    const beatsIn256Bars = ((totalBeats % 1024) + 1024) % 1024;
+    const barIn256 = Math.floor(beatsIn256Bars / 4.0);
+    let walkDir = 0;
+    let prog = 0;
+    if (barIn256 < 64) {
+      walkDir = 1;
+      prog = beatsIn256Bars / 256.0;
+    } else if (barIn256 >= 128 && barIn256 < 192) {
+      walkDir = -1;
+      prog = (beatsIn256Bars - 512.0) / 256.0;
+    } else {
+      return;
+    }
+
+    const travelDist = width + 44 * s;
+    const px = walkDir > 0
+      ? (-22 * s + prog * travelDist)
+      : (width + 22 * s - prog * travelDist);
+    if (px + 24 * s < clipX || px - 24 * s > clipX + clipW) return;
+
+    const footY = horizonY - 2 * s;
+    const ps = s * 0.96;
+    const stepAmp = 5.6 * ps;
+    // Exact ground-locked gait phase so planted-foot stance speed matches ground pace (zero rapid leg churn)
+    const walkTheta = (prog * travelDist) / stepAmp;
+    const stride = Math.sin(walkTheta) * stepAmp;
+    const bob = Math.abs(Math.cos(walkTheta)) * 1.4 * ps;
+
+    drawingContext.save();
+    drawingContext.beginPath();
+    drawingContext.rect(clipX, clipY, clipW, clipH);
+    drawingContext.clip();
+
+    push();
+    translate(px, footY - bob);
+    scale(walkDir, 1);
+
+    // Subtle sidewalk shadow under shoes
+    noStroke();
+    fill(140, 134, 122, 135);
+    ellipse(0, bob + 0.5 * ps, 18 * ps, 4 * ps);
+
+    // Striding legs & sneakers (~43*s tall matching background Salsa dancers)
+    stroke(34, 48, 76);
+    strokeWeight(3.2 * ps);
+    strokeCap(ROUND);
+    line(-2.5 * ps, -15 * ps, -stride, -1 * ps);
+    line(2.5 * ps, -15 * ps, stride, -1 * ps);
+    fill(244, 246, 250);
+    noStroke();
+    ellipse(-stride + 1.8 * ps, -0.5 * ps, 6.0 * ps, 3.0 * ps);
+    ellipse(stride + 1.8 * ps, -0.5 * ps, 6.0 * ps, 3.0 * ps);
+
+    // Casual teal-coral polo torso + swinging arm & shopping tote bag
+    fill(42, 168, 178);
+    stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+    strokeWeight(1.4 * ps);
+    rectMode(CENTER);
+    rect(0, -24 * ps, 12.5 * ps, 17 * ps, 3.5 * ps);
+
+    // Swinging outer arm & warm tote bag
+    stroke(214, 164, 124);
+    strokeWeight(2.5 * ps);
+    line(0, -29 * ps, -stride * 0.85, -18 * ps);
+    fill(228, 92, 74);
+    stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+    strokeWeight(1.1 * ps);
+    rect(-stride * 0.85 - 1.5 * ps, -14 * ps, 6.5 * ps, 7.5 * ps, 1.2 * ps);
+
+    // Head, cropped hair & outdoor sunglasses facing walk direction
+    fill(214, 164, 124);
+    stroke(COL_INK[0], COL_INK[1], COL_INK[2]);
+    strokeWeight(1.4 * ps);
+    circle(0, -37.5 * ps, 11.5 * ps);
+    fill(32, 24, 22);
+    noStroke();
+    arc(0, -39.0 * ps, 11.5 * ps, 10.0 * ps, Math.PI * 0.9, Math.PI * 2.05, CHORD);
+    fill(22, 26, 36);
+    rect(3.2 * ps, -37.5 * ps, 5.0 * ps, 2.8 * ps, 0.8 * ps);
+
+    pop();
+    drawingContext.restore();
+  }
+
+  // Strip mall commercial glass storefront door + plate-glass parking lot view sized to background dancers
+  function drawSalsaStripMallBay(mx, my, mw, mh, side, totalBeats, s) {
+    const horizonBotY = my + mh;
+    const doorH = Math.min(mh * 0.62, 62 * s); // ~7ft glass door vs ~44*s background dancer
+    const transomY = horizonBotY - doorH;
+    const lotTopY = Math.max(my + 8 * s, horizonBotY - 52 * s);
+    const curbY = horizonBotY - 11 * s;
+
+    push();
+    rectMode(CORNER);
+
+    // 1. Exterior Strip Mall Horizon: sky, neighbor stucco strip roofline & palms, asphalt parking lot, sidewalk
+    noStroke();
+    fill(176, 220, 246);
+    rect(mx, my, mw, lotTopY - my);
+
+    // Low stucco strip mall building facade across the parking lot with warm sun trim & palms
+    const farShopTop = lotTopY - 22 * s;
+    fill(226, 214, 194);
+    rect(mx, farShopTop, mw, lotTopY - farShopTop);
+    fill(186, 86, 68);
+    rect(mx, farShopTop, mw, 4.5 * s); // Terracotta strip-mall awning fascia
+    fill(132, 168, 192);
+    for (let sx = mx + 10 * s; sx < mx + mw - 16 * s; sx += 22 * s) {
+      rect(sx, farShopTop + 7 * s, 14 * s, 11 * s, 1 * s);
+    }
+    // Small palm tree silhouette behind strip mall roofline
+    const palmX = mx + mw * (side < 0 ? 0.78 : 0.22);
+    stroke(116, 86, 56);
+    strokeWeight(2.2 * s);
+    line(palmX, farShopTop, palmX + side * 2 * s, farShopTop - 22 * s);
+    noStroke();
+    fill(74, 142, 72);
+    for (const ang of [-0.9, -0.35, 0.35, 0.9]) {
+      ellipse(palmX + Math.sin(ang) * 9 * s, farShopTop - 23 * s + Math.abs(ang) * 2.5 * s, 13 * s, 4.2 * s);
+    }
+
+    // Asphalt parking lot with perspective white stall lines & yellow concrete wheel stops
+    fill(66, 70, 82);
+    rect(mx, lotTopY, mw, curbY - lotTopY);
+    stroke(236, 238, 242, 165);
+    strokeWeight(1.4 * s);
+    for (let st = 1; st <= 3; st++) {
+      const bx = lerp(mx, mx + mw, st / 3.8);
+      line(bx, lotTopY + 3 * s, bx - side * 14 * s, curbY - 2 * s);
+    }
+
+    // Exterior concrete sidewalk curb outside the dance school door & window
+    noStroke();
+    fill(212, 206, 194);
+    rect(mx, curbY, mw, horizonBotY - curbY);
+    stroke(166, 158, 144);
+    strokeWeight(1.2 * s);
+    line(mx, curbY, mx + mw, curbY);
+
+    // Yellow parking bumper curbs along sidewalk edge
+    noStroke();
+    fill(236, 194, 52);
+    for (const pxFrac of [0.28, 0.72]) {
+      rect(mx + mw * pxFrac - 12 * s, curbY - 3.5 * s, 24 * s, 3.2 * s, 1 * s);
+    }
+
+    // 2. Parked cars in the lot sized cleanly to the ~44*s background dancers
+    const carBaseY = curbY - 3 * s;
+    if (side < 0) {
+      drawLotCar(mx + mw * 0.30, carBaseY, 1, [168, 186, 206], false, s * 0.94);
+      drawLotCar(mx + mw * 0.76, carBaseY, 1, [196, 56, 62], true, s * 0.96);
+    } else {
+      drawLotCar(mx + mw * 0.26, carBaseY, -1, [232, 184, 58], false, s * 0.94);
+      drawLotCar(mx + mw * 0.72, carBaseY, -1, [238, 242, 246], true, s * 0.96);
+    }
+
+    // Outside sidewalk passerby behind storefront glass & aluminum door frame
+    drawSalsaSidewalkPasserby(totalBeats, horizonBotY, s, mx, my, mw, mh);
+
+    // 3. Commercial Strip-Mall Brushed-Aluminum Storefront Frame, Transom, Display Window & Entry Door
+    const doorW = Math.min(mw * 0.38, 52 * s);
+    const doorX = side < 0 ? mx : (mx + mw - doorW);
+    const glassWinX = side < 0 ? (mx + doorW) : mx;
+    const glassWinW = mw - doorW;
+
+    // Subtle glass sheen across display window & transom
+    noStroke();
+    fill(226, 242, 252, 48);
+    rect(mx, my, mw, mh);
+    stroke(255, 255, 255, 115);
+    strokeWeight(1.6 * s);
+    line(glassWinX + 10 * s, horizonBotY - 12 * s, glassWinX + glassWinW * 0.58, transomY + 8 * s);
+
+    // Aluminum storefront frame perimeter, transom rail & door/window mullion divider
+    noFill();
+    stroke(148, 158, 174);
+    strokeWeight(2.8 * s);
+    rect(mx, my, mw, mh, 1.5 * s);
+    line(mx, transomY, mx + mw, transomY);
+    strokeWeight(2.4 * s);
+    line(side < 0 ? mx + doorW : doorX, my, side < 0 ? mx + doorW : doorX, horizonBotY);
+
+    // Vertical transom mullions above
+    strokeWeight(1.6 * s);
+    line(mx + mw * 0.50, my, mx + mw * 0.50, transomY);
+
+    // Commercial glass strip-mall entry door (inner frame, crash push-bar, kickplate & OPEN/SALSA placard)
+    stroke(188, 198, 212);
+    strokeWeight(2.0 * s);
+    rect(doorX + 3 * s, transomY + 3 * s, doorW - 6 * s, doorH - 4 * s);
+    // Bottom aluminum kickplate
+    noStroke();
+    fill(172, 182, 196);
+    rect(doorX + 3 * s, horizonBotY - 8 * s, doorW - 6 * s, 7 * s);
+    // Horizontal commercial panic/push-bar across waist height (~26*s up from sill)
+    stroke(214, 222, 234);
+    strokeWeight(2.6 * s);
+    line(doorX + 5 * s, horizonBotY - 26 * s, doorX + doorW - 5 * s, horizonBotY - 26 * s);
+    // Small hanging neon-crimson "OPEN" door sign
+    fill(192, 32, 44, 235);
+    stroke(255, 216, 120);
+    strokeWeight(0.9 * s);
+    rectMode(CENTER);
+    const signCx = doorX + doorW * 0.50;
+    const signCy = transomY + 15 * s;
+    rect(signCx, signCy, Math.min(doorW * 0.62, 24 * s), 9 * s, 1.5 * s);
+    fill(255, 248, 220);
+    noStroke();
+    textAlign(CENTER, CENTER);
+    textStyle(BOLD);
+    textSize(4.8 * s);
+    text('OPEN', signCx, signCy);
+    textStyle(NORMAL);
+
+    // Crisp outer dark trim edge
+    rectMode(CORNER);
+    noFill();
+    stroke(54, 60, 72);
+    strokeWeight(1.4 * s);
+    rect(mx, my, mw, mh, 1.5 * s);
+    pop();
+  }
+
   function drawSalsaEnvironment(scene, floorY, totalBeats, beatPhase, beatInBar, kickPunch, snareSnap, stageScale, critterBars) {
     const horizonY = height * (typeof scene.horizonYFrac === 'number' ? scene.horizonYFrac : 0.48);
     const critter = getActiveCritter(totalBeats, scene.critters, critterBars);
@@ -3433,18 +4093,22 @@
     rectMode(CORNER);
     rect(0, 0, width, horizonY);
 
-    // Vaulted ceiling rafters & soft skylight tone
+    // Vaulted ceiling timber beams & soft warm molding filling upper ballroom feng shui
     fill(244, 240, 232);
     triangle(0, 0, width * 0.50, height * 0.11, width, 0);
-    stroke(212, 202, 188);
-    strokeWeight(2.2 * stageScale);
-    line(0, height * 0.09, width * 0.50, height * 0.02);
-    line(width, height * 0.09, width * 0.50, height * 0.02);
+    stroke(176, 152, 124);
+    strokeWeight(3.2 * stageScale);
+    line(0, height * 0.095, width * 0.50, height * 0.015);
+    line(width, height * 0.095, width * 0.50, height * 0.015);
+    stroke(204, 190, 170);
+    strokeWeight(1.8 * stageScale);
+    line(0, height * 0.185, width * 0.27, height * 0.185);
+    line(width * 0.73, height * 0.185, width, height * 0.185);
 
-    // Sparkling ballroom chandeliers
-    drawSalsaChandelier(width * 0.24, height * 0.13, kickPunch, stageScale * 0.9, 0.0);
-    drawSalsaChandelier(width * 0.50, height * 0.11, kickPunch, stageScale * 1.05, 1.4);
-    drawSalsaChandelier(width * 0.76, height * 0.13, kickPunch, stageScale * 0.9, 2.8);
+    // Grand ornate crystal & flickering-candle chandeliers
+    drawSalsaChandelier(width * 0.17, height * 0.140, kickPunch, stageScale * 1.12, 0.0);
+    drawSalsaChandelier(width * 0.50, height * 0.125, kickPunch, stageScale * 1.24, 1.4);
+    drawSalsaChandelier(width * 0.83, height * 0.140, kickPunch, stageScale * 1.12, 2.8);
 
     // Outdoor bright window backdrop (sky + lush green palms/trees) behind arched & side windows
     const winTop = height * 0.20;
@@ -3453,12 +4117,20 @@
     const winW = winRight - winLeft;
     const winH = horizonY - winTop;
 
+    const winFrameY = winTop + 34 * stageScale;
+    const winFrameH = horizonY - winFrameY;
+
     noStroke();
     fill(188, 228, 248);
-    rect(winLeft, winTop + 26 * stageScale, winW, winH - 26 * stageScale);
-    arc(width * 0.50, winTop + 34 * stageScale, width * 0.15, 72 * stageScale, Math.PI, 0);
+    rect(winLeft, winFrameY, winW, winFrameH);
+    arc(width * 0.50, winFrameY, width * 0.15, 72 * stageScale, Math.PI, 0);
 
-    // Lush tropical greenery outside windows
+    // Clip lush exterior greenery & passerby strictly inside the center window pane
+    drawingContext.save();
+    drawingContext.beginPath();
+    drawingContext.rect(winLeft, winFrameY, winW, winFrameH);
+    drawingContext.clip();
+
     fill(74, 138, 76);
     for (let g = 0; g < 9; g++) {
       const gx = lerp(winLeft + 14 * stageScale, winRight - 14 * stageScale, g / 8);
@@ -3466,35 +4138,35 @@
       circle(gx, horizonY - 8 * stageScale, gr * 2);
     }
 
-    if (critter.name === 'TROPICAL_BIRD') {
-      drawTropicalBird(critter, totalBeats, stageScale);
-    }
+    drawingContext.restore();
+
+    // Outside sidewalk passerby strolling behind the center window glass & mullions
+    drawSalsaSidewalkPasserby(totalBeats, horizonY, stageScale, winLeft, winFrameY, winW, winFrameH);
 
     // Black steel studio window mullions & central arched window frame
     stroke(34, 38, 48);
     strokeWeight(2.4 * stageScale);
     noFill();
-    rect(winLeft, winTop + 34 * stageScale, winW, winH - 34 * stageScale);
-    arc(width * 0.50, winTop + 34 * stageScale, width * 0.15, 72 * stageScale, Math.PI, 0);
+    rect(winLeft, winFrameY, winW, winFrameH);
+    arc(width * 0.50, winFrameY, width * 0.15, 72 * stageScale, Math.PI, 0);
     for (let m = 1; m < 6; m++) {
       const mx = lerp(winLeft, winRight, m / 6);
-      line(mx, winTop + 34 * stageScale, mx, horizonY);
+      line(mx, winFrameY, mx, horizonY);
     }
-    line(winLeft, lerp(winTop + 34 * stageScale, horizonY, 0.52), winRight, lerp(winTop + 34 * stageScale, horizonY, 0.52));
+    line(winLeft, lerp(winFrameY, horizonY, 0.52), winRight, lerp(winFrameY, horizonY, 0.52));
 
-    // Studio wall mirrors on left and right flanks
+    // Strip mall dance school storefronts (commercial glass doors, display windows & parking lot outside)
     for (const side of [-1, 1]) {
       const mx = side < 0 ? width * 0.04 : width * 0.77;
       const mw = width * 0.19;
       const my = height * 0.22;
       const mh = horizonY - my;
-      fill(218, 232, 240, 215);
-      stroke(152, 136, 118);
-      strokeWeight(2.0 * stageScale);
-      rect(mx, my, mw, mh, 3 * stageScale);
-      stroke(255, 255, 255, 160);
-      strokeWeight(1.8 * stageScale);
-      line(mx + 14 * stageScale, my + mh - 16 * stageScale, mx + mw * 0.55, my + 16 * stageScale);
+      drawSalsaStripMallBay(mx, my, mw, mh, side, totalBeats, stageScale);
+    }
+
+    // Studio pet tropical bird swooping inside in front of all storefront & center windows
+    if (critter.name === 'TROPICAL_BIRD') {
+      drawTropicalBird(critter, totalBeats, stageScale);
     }
 
     // Honey-oak hardwood ballroom floor extending all the way back to the windows (horizonY)
@@ -3545,6 +4217,31 @@
     rectMode(CENTER);
     rect(djX, djY + 30 * stageScale, boothW, 12 * stageScale, 3 * stageScale);
     rect(djX, djY + 58 * stageScale, boothW * 0.88, 46 * stageScale, 4 * stageScale);
+
+    // Front DJ desk banner: "Salsa Night" + smaller "with DJ Tony"
+    const bannerW = boothW * 0.78;
+    const bannerH = 34 * stageScale;
+    const bannerY = djY + 59 * stageScale;
+    fill(164, 24, 38);
+    stroke(255, 206, 72);
+    strokeWeight(1.8 * stageScale);
+    rect(djX, bannerY, bannerW, bannerH, 3 * stageScale);
+    noStroke();
+    fill(255, 218, 96);
+    for (const cxOff of [-bannerW * 0.45, bannerW * 0.45]) {
+      for (const cyOff of [-bannerH * 0.36, bannerH * 0.36]) {
+        circle(djX + cxOff, bannerY + cyOff, 2.6 * stageScale);
+      }
+    }
+    textAlign(CENTER, CENTER);
+    textStyle(BOLD);
+    fill(255, 244, 208);
+    textSize(14.5 * stageScale);
+    text('Salsa Night', djX, bannerY - 6.5 * stageScale);
+    fill(255, 212, 88);
+    textSize(8.4 * stageScale);
+    text('with DJ Tony', djX, bannerY + 8.5 * stageScale);
+    textStyle(NORMAL);
 
     drawSingleRobotSpeaker(djX - 84 * stageScale, djY + 2 * stageScale, -1, totalBeats, beatPhase, beatInBar, kickPunch, snareSnap, stageScale * 1.10);
     drawSingleRobotSpeaker(djX + 84 * stageScale, djY + 2 * stageScale, 1, totalBeats, beatPhase, beatInBar, kickPunch, snareSnap, stageScale * 1.10);
@@ -4287,30 +4984,46 @@
       const tranceEnergy = isLightChannel
         ? Math.max(baseEnergy, feelsSolid ? 1.18 : (0.72 + Math.sin(barIn16 * 0.4) * 0.14))
         : baseEnergy;
-      return { energy: tranceEnergy, strobeMul: feelsSolid ? 1.0 : 0.92, strobeFlash: false, isChaos: false, isFeels: true, feelsSolid, barIn16 };
+      return {
+        energy: tranceEnergy,
+        strobeMul: feelsSolid ? 1.0 : 0.92,
+        strobeFlash: false,
+        isChaos: false,
+        chaosLevel: 0,
+        isFeels: true,
+        feelsSolid,
+        feelsTint: chaosState.feelsTint || null,
+        barIn16
+      };
     }
+    const chaosLevel = typeof chaosState.chaosLevel === 'number' ? chaosState.chaosLevel : 1;
     const barCurve = [
       0.55, 0.72, 0.90, 1.10, // Bars 0-3: L/R pump build
       1.18, 1.32, 1.46, 1.60, // Bars 4-7: Both-hand pump surge
       1.64, 1.74, 1.84, 1.92, // Bars 8-11: Precision fist pumps + jumps
       1.88, 1.94, 2.00, 2.08  // Bars 12-15: Figure-8 celebration climax
     ][barIn16] || 1.64;
-    const energy = Math.max(baseEnergy, barCurve);
-    if (barIn16 >= 8) {
-      // Strobe synchronized to the downbeat-peaking jump window across all 8 jump bars
-      const inAir = beatPhase < 0.36 || beatPhase > 0.78;
-      const pulseOn = Math.cos(beatPhase * TWO_PI * 4.0) > -0.10;
+    const tierBoost = chaosLevel >= 3 ? 0.34 : (chaosLevel === 2 ? 0.18 : 0.0);
+    const energy = Math.max(baseEnergy, barCurve + tierBoost);
+    const strobeStartBar = chaosLevel >= 3 ? 0 : (chaosLevel === 2 ? 4 : 8);
+    if (barIn16 >= strobeStartBar) {
+      // Strobe synchronized to the downbeat-peaking jump/stomp window
+      const inAir = chaosLevel >= 3 ? (beatPhase < 0.28 || beatPhase > 0.84) : (beatPhase < 0.36 || beatPhase > 0.78);
+      const pulseFreq = chaosLevel >= 3 ? 6.0 : 4.0;
+      const pulseOn = Math.cos(beatPhase * TWO_PI * pulseFreq) > -0.10;
       return {
         energy,
-        strobeMul: (inAir && pulseOn) ? 1.42 : 0.22,
+        strobeMul: (inAir && pulseOn) ? (1.42 + tierBoost * 0.5) : 0.24,
         strobeFlash: inAir && pulseOn,
         isChaos: true,
+        chaosLevel,
         isFeels: false,
         feelsSolid: false,
+        feelsTint: null,
         barIn16
       };
     }
-    return { energy, strobeMul: 1.0, strobeFlash: false, isChaos: true, isFeels: false, feelsSolid: false, barIn16 };
+    return { energy, strobeMul: 1.0, strobeFlash: false, isChaos: true, chaosLevel, isFeels: false, feelsSolid: false, feelsTint: null, barIn16 };
   }
 
   function drawClubSpaceLights(scene, clockSnap, dancerFloorY, stageScale, dancers, lightsMode, chaosState) {
@@ -4336,7 +5049,7 @@
     if ((energy >= 0.8 || chaos.isChaos || chaos.isFeels) && !isLightScene) {
       const washCol = chaos.strobeFlash
         ? [245, 248, 255]
-        : (chaos.isFeels ? [166, 98, 255] : SPACE_COLORS[(Math.floor(totalBeats / 8) + 1) % 3]);
+        : (chaos.isFeels ? (chaos.feelsTint || [166, 98, 255]) : SPACE_COLORS[(Math.floor(totalBeats / 8) + 1) % 3]);
       noStroke();
       const washAlpha = chaos.strobeFlash
         ? (16 + chaos.barIn16 * 1.8)
@@ -5088,6 +5801,9 @@
   }
 
   function renderClubSpaceForegroundLasers(scene, clockSnap, dancerFloorY, stageScale, laserMode, chaosState, fxState) {
+    if (scene && scene.id === 'BEACH') {
+      drawBeachForegroundGrill(clockSnap ? clockSnap.totalBeats : 0, stageScale);
+    }
     drawClubSpaceLasers(scene, clockSnap, dancerFloorY, stageScale, laserMode, 'front', chaosState);
     if (lastAtmosFrameInfo) {
       drawClubCryoLayer(scene, clockSnap, dancerFloorY, stageScale, 'front', lastAtmosFrameInfo, fxState);
