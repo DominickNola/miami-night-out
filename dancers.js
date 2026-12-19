@@ -4177,6 +4177,21 @@
     const hasDance = (k) => rep.includes(k);
     choreo.allowedDances = rep;
     const preset = resolveIntensityPreset(intensity, Object.assign({}, opts, { dances: rep }), opts.phraseType);
+    const dm = typeof opts.danceMode === 'string' && opts.danceMode !== 'AUTO' ? opts.danceMode : null;
+    if (dm) {
+      if (dm === 'FEELS') {
+        preset.mode = 'FEELS';
+        preset.feelsLevel = Math.min(6, Math.max(1, Math.round((preset.level / 20) * 5) + 1));
+      } else if (dm === 'CHAOS') {
+        preset.mode = 'CHAOS';
+        preset.chaosLevel = preset.level >= 19 ? 3 : (preset.level >= 16 ? 2 : 1);
+      } else if (dm === 'MJ' || dm === 'SALSA' || dm === 'PATTERN') {
+        preset.mode = dm;
+      } else if (MOVES.includes(dm)) {
+        preset.mode = 'SINGLE';
+        preset.moveName = dm;
+      }
+    }
     choreo.noClap = Boolean(opts.clapOff || opts.noClap);
     choreo.noKick = Boolean(opts.kickOff || opts.noKick);
     clearSpecialModes(choreo);

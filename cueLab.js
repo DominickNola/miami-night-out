@@ -1890,8 +1890,9 @@
           </div>
         </div>
         <div class="cl-section">
-          <span class="cl-label">SCENE &amp; FX</span>
+          <span class="cl-label">SCENE &amp; FX (RIGHT-CLICK: AUTO)</span>
           <div class="cl-group">
+            <button id="cl-fx-dance" class="cl-btn" title="Force Dance Style on this cue (Right-click: reset to AUTO)">DANCE: AUTO</button>
             <button id="cl-fx-scene" class="cl-btn">SCENE: AUTO</button>
             <button id="cl-fx-lights" class="cl-btn">LIGHTS: AUTO</button>
             <button id="cl-fx-laser" class="cl-btn">LASER: AUTO</button>
@@ -1905,7 +1906,7 @@
           </div>
         </div>
         <div class="cl-section">
-          <span class="cl-label">DANCES (REPERTOIRE)</span>
+          <span class="cl-label">TRACK REPERTOIRE (DANCES)</span>
           <div class="cl-group" id="cl-dance-rep">
             <button id="cl-dance-unison" class="cl-btn active" title="Include synchronized UNISON moves in track repertoire">UNISON</button>
             <button id="cl-dance-pattern" class="cl-btn active" title="Include staggered PATTERN crew moves in track repertoire">PATTERN</button>
@@ -4363,6 +4364,34 @@
         bg.fillRect(x, 1, tw, th); bg.strokeStyle = def.color; bg.lineWidth = 1.2; bg.strokeRect(x, 1, tw, th);
         bg.fillStyle = isSel ? '#050810' : def.color;
         bg.fillText(tag, x + 5, state.djMode ? 12 : 14);
+        if (!state.djMode) {
+          const next = d.cues[i + 1];
+          const xEnd = next ? (Math.max(0, beatPosToSec(d, (next.bar || 0) * 4 + (next.beat || 0))) / dur) * w : w;
+          const badges = [];
+          if (cue.danceMode && cue.danceMode !== 'AUTO') badges.push(cue.danceMode);
+          if (cue.sceneId) badges.push(cue.sceneId);
+          if (cue.lightsMode) badges.push(`LGT:${cue.lightsMode}`);
+          if (cue.laserMode) badges.push(`LSR:${cue.laserMode}`);
+          if (cue.smokeMode) badges.push(`SMK:${cue.smokeMode}`);
+          if (cue.cryoMode) badges.push(`CRY:${cue.cryoMode}`);
+          if (typeof cue.cameos === 'boolean') badges.push(cue.cameos ? 'CAM:ON' : 'CAM:OFF');
+          if (typeof cue.dancers === 'boolean') badges.push(cue.dancers ? 'DNC:ON' : 'EXIT');
+          if (typeof cue.looseness === 'number') badges.push(`LS:${Math.round(cue.looseness * 100)}%`);
+          if (cue.jncoMode && cue.jncoMode !== 'AUTO') badges.push(`JNCO:${cue.jncoMode}`);
+          if (typeof cue.breakStep === 'number' && cue.breakStep > 0) badges.push(['1x', '1/2', '1/4', '1/8'][cue.breakStep] || 'BRK');
+          if (badges.length > 0 && (xEnd - x) > 40) {
+            bg.font = 'bold 8.5px monospace';
+            let bx = x + 4;
+            for (const bTxt of badges) {
+              const bw = bg.measureText(bTxt).width + 7;
+              if (bx + bw > xEnd - 3) break;
+              bg.fillStyle = 'rgba(5, 8, 16, 0.85)'; bg.fillRect(bx, th + 4, bw, 13);
+              bg.strokeStyle = def.color; bg.lineWidth = 0.8; bg.strokeRect(bx, th + 4, bw, 13);
+              bg.fillStyle = '#f1f5f9'; bg.fillText(bTxt, bx + 3.5, th + 13);
+              bx += bw + 3;
+            }
+          }
+        }
       }
 
       const loop = getActiveLoopRangeSec(d);
@@ -5308,17 +5337,27 @@
       clapBtn.textContent = clapOn ? 'CLAP: ON' : 'CLAP: OFF';
       clapBtn.classList.remove('pink');
       clapBtn.classList.toggle('active', clapOn);
-      $d('cl-fx-scene').textContent = `SCENE: ${(cue && cue.sceneId) || 'AUTO'}`;
-      $d('cl-fx-lights').textContent = `LIGHTS: ${(cue && cue.lightsMode) || 'AUTO'}`;
-      $d('cl-fx-laser').textContent = `LASER: ${(cue && cue.laserMode) || 'AUTO'}`;
-      $d('cl-fx-smoke').textContent = `SMOKE: ${(cue && cue.smokeMode) || 'AUTO'}`;
-      $d('cl-fx-cryo').textContent = `CRYO: ${(cue && cue.cryoMode) || 'AUTO'}`;
-      $d('cl-fx-cameos').textContent = `CAMEOS: ${cue && typeof cue.cameos === 'boolean' ? (cue.cameos ? 'ON' : 'OFF') : 'AUTO'}`;
-      $d('cl-fx-dancers').textContent = `DANCERS: ${cue && typeof cue.dancers === 'boolean' ? (cue.dancers ? 'ON' : 'EXIT') : 'AUTO'}`;
-      $d('cl-fx-loose').textContent = `LOOSE: ${cue && typeof cue.looseness === 'number' ? `${Math.round(cue.looseness * 100)}%` : 'AUTO'}`;
-      $d('cl-fx-jnco').textContent = `JNCO: ${(cue && cue.jncoMode) || 'AUTO'}`;
+      const setFxBtnState = (id, prefix, valText, autoText, useGold) => {
+        const el = $d(id);
+        if (!el) return;
+        const isSet = valText !== null && valText !== undefined && valText !== 'AUTO';
+        el.textContent = isSet ? `${prefix}: ${valText}` : `${prefix}: AUTO (${autoText})`;
+        el.classList.toggle('active', isSet && !useGold);
+        el.classList.toggle('gold', Boolean(isSet && useGold));
+      };
       const brkLabels = ['1x', '1/2', '1/4', '1/8'];
-      $d('cl-fx-break').textContent = `BREAK: ${(cue && typeof cue.breakStep === 'number' && brkLabels[cue.breakStep]) ? brkLabels[cue.breakStep] : 'AUTO'}`;
+      const autoDance = preset.mode === 'SINGLE' ? (preset.moveName || 'HOUSE') : (preset.mode || 'AUTO');
+      setFxBtnState('cl-fx-dance', 'DANCE', cue && cue.danceMode ? cue.danceMode : null, autoDance, true);
+      setFxBtnState('cl-fx-scene', 'SCENE', cue && cue.sceneId ? cue.sceneId : null, 'KEEP', false);
+      setFxBtnState('cl-fx-lights', 'LIGHTS', cue && cue.lightsMode ? cue.lightsMode : null, preset.lightsMode || 'OFF', false);
+      setFxBtnState('cl-fx-laser', 'LASER', cue && cue.laserMode ? cue.laserMode : null, preset.laserMode || 'OFF', false);
+      setFxBtnState('cl-fx-smoke', 'SMOKE', cue && cue.smokeMode ? cue.smokeMode : null, preset.smokeMode || 'OFF', false);
+      setFxBtnState('cl-fx-cryo', 'CRYO', cue && cue.cryoMode ? cue.cryoMode : null, preset.cryoMode || 'OFF', true);
+      setFxBtnState('cl-fx-cameos', 'CAMEOS', (cue && typeof cue.cameos === 'boolean') ? (cue.cameos ? 'ON' : 'OFF') : null, preset.showCameos ? 'ON' : 'OFF', false);
+      setFxBtnState('cl-fx-dancers', 'DANCERS', (cue && typeof cue.dancers === 'boolean') ? (cue.dancers ? 'ON' : 'EXIT') : null, 'ON', true);
+      setFxBtnState('cl-fx-loose', 'LOOSE', (cue && typeof cue.looseness === 'number') ? `${Math.round(cue.looseness * 100)}%` : null, `${Math.round((preset.looseness || 0) * 100)}%`, false);
+      setFxBtnState('cl-fx-jnco', 'JNCO', cue && cue.jncoMode && cue.jncoMode !== 'AUTO' ? cue.jncoMode : null, 'AUTO', false);
+      setFxBtnState('cl-fx-break', 'BREAK', (cue && typeof cue.breakStep === 'number' && brkLabels[cue.breakStep]) ? brkLabels[cue.breakStep] : null, '1x', true);
 
       requestAnimationFrame(() => {
         updateOverlayRectCache();
@@ -6117,6 +6156,14 @@
             d.selectedCueIndex = d.cues.indexOf(nc); d.bgDirty = true; d.ovDirty = true; syncManifestForDeck(d); previewIfLive(d, nc);
           }
           renderAllUI(); drawDeckWaveform(d);
+        } else {
+          const enc = findCueAtBeat(d, Math.floor(bp / 4), Math.round(bp) % 4) || d.cues[0];
+          if (enc) {
+            d.selectedCueIndex = d.cues.indexOf(enc);
+            d.bgDirty = true; d.ovDirty = true;
+            previewIfLive(d, enc);
+            renderAllUI(); drawDeckWaveform(d);
+          }
         }
       }
     });
@@ -6514,26 +6561,54 @@
       const d = decks[state.activeDeckId], c = getSelectedCue(d); if (!c) return;
       const nxt = opts[(opts.indexOf(c[prop] === undefined ? 'AUTO' : c[prop]) + 1) % opts.length];
       if (nxt === 'AUTO') delete c[prop]; else c[prop] = nxt;
-      syncManifestForDeck(d); previewIfLive(d, c); renderAllUI();
+      d.bgDirty = true; d.ovDirty = true;
+      syncManifestForDeck(d); previewIfLive(d, c); renderAllUI(); drawDeckWaveform(d);
     };
+    const bindResetAuto = (id, prop) => {
+      const el = $d(id);
+      if (!el) return;
+      el.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        const d = decks[state.activeDeckId], c = getSelectedCue(d); if (!c) return;
+        delete c[prop];
+        d.bgDirty = true; d.ovDirty = true;
+        syncManifestForDeck(d); previewIfLive(d, c); renderAllUI(); drawDeckWaveform(d);
+      });
+    };
+    if ($d('cl-fx-dance')) {
+      $d('cl-fx-dance').addEventListener('click', () => cycleCueProp('danceMode', ['AUTO', 'HOUSE', '2-STEP', 'SHIMMY', 'PATTERN', 'MJ', 'SALSA', 'CHAOS', 'FEELS']));
+      bindResetAuto('cl-fx-dance', 'danceMode');
+    }
     $d('cl-fx-scene').addEventListener('click', () => cycleCueProp('sceneId', ['AUTO', ...(callbacks.getSceneOrder ? callbacks.getSceneOrder() : ['CLUB', 'BEACH', 'ROOFTOP', 'VIKING', 'TOKYO', 'SALSA', 'TERRACE'])]));
+    bindResetAuto('cl-fx-scene', 'sceneId');
     $d('cl-fx-lights').addEventListener('click', () => cycleCueProp('lightsMode', ['AUTO', 'OFF', '1', '2', '3']));
+    bindResetAuto('cl-fx-lights', 'lightsMode');
     $d('cl-fx-laser').addEventListener('click', () => cycleCueProp('laserMode', ['AUTO', 'OFF', '1', '2', '3']));
+    bindResetAuto('cl-fx-laser', 'laserMode');
     $d('cl-fx-smoke').addEventListener('click', () => cycleCueProp('smokeMode', ['AUTO', 'OFF', 'ON', 'PULSE']));
+    bindResetAuto('cl-fx-smoke', 'smokeMode');
     $d('cl-fx-cryo').addEventListener('click', () => cycleCueProp('cryoMode', ['AUTO', 'OFF', 'BLAST', 'RIP']));
+    bindResetAuto('cl-fx-cryo', 'cryoMode');
     $d('cl-fx-cameos').addEventListener('click', () => {
       const d = decks[state.activeDeckId], c = getSelectedCue(d); if (!c) return;
       if (c.cameos === undefined) c.cameos = true; else if (c.cameos === true) c.cameos = false; else delete c.cameos;
-      syncManifestForDeck(d); previewIfLive(d, c); renderAllUI();
+      d.bgDirty = true; d.ovDirty = true;
+      syncManifestForDeck(d); previewIfLive(d, c); renderAllUI(); drawDeckWaveform(d);
     });
+    bindResetAuto('cl-fx-cameos', 'cameos');
     $d('cl-fx-dancers').addEventListener('click', () => {
       const d = decks[state.activeDeckId], c = getSelectedCue(d); if (!c) return;
       if (c.dancers === undefined) c.dancers = false; else if (c.dancers === false) c.dancers = true; else delete c.dancers;
-      syncManifestForDeck(d); previewIfLive(d, c); renderAllUI();
+      d.bgDirty = true; d.ovDirty = true;
+      syncManifestForDeck(d); previewIfLive(d, c); renderAllUI(); drawDeckWaveform(d);
     });
+    bindResetAuto('cl-fx-dancers', 'dancers');
     $d('cl-fx-loose').addEventListener('click', () => cycleCueProp('looseness', ['AUTO', 0, 0.35, 0.7, 1.0]));
+    bindResetAuto('cl-fx-loose', 'looseness');
     $d('cl-fx-jnco').addEventListener('click', () => cycleCueProp('jncoMode', ['AUTO', 'ON', 'OFF']));
+    bindResetAuto('cl-fx-jnco', 'jncoMode');
     $d('cl-fx-break').addEventListener('click', () => cycleCueProp('breakStep', ['AUTO', 0, 1, 2, 3]));
+    bindResetAuto('cl-fx-break', 'breakStep');
     for (const dk of ['UNISON', 'PATTERN', 'RANDOM', 'MJ', 'SALSA', 'CHAOS', 'FEELS']) {
       const db = $d(`cl-dance-${dk.toLowerCase()}`);
       if (db) {
@@ -6567,14 +6642,17 @@
       if (typeof mapObj.beatOriginSec === 'number') d.beatOriginSec = mapObj.beatOriginSec;
       if (typeof mapObj.gridLocked === 'boolean') d.gridLocked = mapObj.gridLocked;
       if (typeof mapObj.mainCueSec === 'number') d.mainCueSec = mapObj.mainCueSec;
-      if (Array.isArray(mapObj.hotcues) && mapObj.hotcues.length === 8) d.hotcues = mapObj.hotcues.map((h) => h ? Object.assign({}, h) : null);
+      d.hotcues = (Array.isArray(mapObj.hotcues) && mapObj.hotcues.length === 8)
+        ? mapObj.hotcues.map((h) => h ? Object.assign({}, h) : null)
+        : new Array(8).fill(null);
       saveTrackGrid(d);
       d.cues = mapObj.cues.map((c) => {
         const phrase = PHRASE_DEFS[c.phrase] ? c.phrase : 'VERSE';
         const def = PHRASE_DEFS[phrase];
         const kickOff = typeof c.kickOff === 'boolean' ? c.kickOff : Boolean(def.kickOff);
         const clapOff = typeof c.clapOff === 'boolean' ? c.clapOff : (typeof c.noClap === 'boolean' ? c.noClap : Boolean(def.clapOff));
-        const copy = Object.assign({}, c, { phrase, intensity: clampToPhrase(phrase, c.intensity), kickOff, clapOff });
+        const copy = Object.assign({}, c, { bar: Math.max(0, Number(c.bar) || 0), beat: Math.max(0, Math.min(3, Number(c.beat) || 0)), phrase, intensity: clampToPhrase(phrase, c.intensity), kickOff, clapOff });
+        if (copy.danceMode === 'AUTO') delete copy.danceMode;
         updateCueLabel(copy); return copy;
       });
       d.midiClips = (mapObj.midiClips && typeof mapObj.midiClips === 'object') ? mapObj.midiClips : {};
@@ -6590,21 +6668,25 @@
       const d = targetDeck || decks[state.activeDeckId];
       sortDeckCues(d);
       const entry = {
-        title: d.trackName, bpm: d.bpm, beatOriginSec: Number(d.beatOriginSec.toFixed(4)), gridLocked: Boolean(d.gridLocked), mainCueSec: Number((d.mainCueSec || 0).toFixed(4)), hotcues: Array.isArray(d.hotcues) ? d.hotcues : new Array(8).fill(null), onEnd: 'loop',
+        title: d.trackName, bpm: d.bpm, beatOriginSec: Number(d.beatOriginSec.toFixed(4)), onEnd: 'loop',
         dances: (Array.isArray(d.dances) && d.dances.length ? d.dances : ['UNISON', 'PATTERN', 'RANDOM', 'MJ', 'SALSA', 'CHAOS', 'FEELS']).slice(),
         cues: d.cues.map((c) => {
-          const e = { bar: c.bar || 0, beat: c.beat || 0, phrase: c.phrase, intensity: c.intensity, kickOff: Boolean(c.kickOff), clapOff: Boolean(c.clapOff), mode: 'INTENSITY' };
+          const e = { bar: Math.max(0, c.bar || 0), beat: Math.max(0, c.beat || 0), phrase: c.phrase, intensity: c.intensity, kickOff: Boolean(c.kickOff), clapOff: Boolean(c.clapOff), mode: 'INTENSITY' };
+          if (c.danceMode && c.danceMode !== 'AUTO') e.danceMode = c.danceMode;
           if (c.sceneId) e.sceneId = c.sceneId; if (c.lightsMode) e.lightsMode = c.lightsMode;
           if (c.laserMode) e.laserMode = c.laserMode; if (c.smokeMode) e.smokeMode = c.smokeMode;
           if (c.cryoMode) e.cryoMode = c.cryoMode;
           if (typeof c.cameos === 'boolean') e.cameos = c.cameos;
           if (typeof c.dancers === 'boolean') e.dancers = c.dancers;
           if (typeof c.looseness === 'number') e.looseness = c.looseness;
-          if (c.jncoMode) e.jncoMode = c.jncoMode;
-          if (typeof c.breakStep === 'number') e.breakStep = c.breakStep;
+          if (c.jncoMode && c.jncoMode !== 'AUTO') e.jncoMode = c.jncoMode;
+          if (typeof c.breakStep === 'number' && c.breakStep > 0) e.breakStep = c.breakStep;
           return e;
         })
       };
+      if (d.gridLocked) entry.gridLocked = true;
+      if (d.mainCueSec && d.mainCueSec > 0.001) entry.mainCueSec = Number(d.mainCueSec.toFixed(4));
+      if (Array.isArray(d.hotcues) && d.hotcues.some(Boolean)) entry.hotcues = d.hotcues.map((h) => h ? Object.assign({}, h) : null);
       if (d.midiClips && Object.keys(d.midiClips).length > 0) entry.midiClips = d.midiClips;
       if (d.midiCutEnv && Object.keys(d.midiCutEnv).length > 0) entry.midiCutEnv = d.midiCutEnv;
       return { trackCueMaps: { [d.trackId]: entry } };

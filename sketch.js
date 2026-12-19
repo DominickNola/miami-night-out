@@ -395,7 +395,7 @@ function applyCueLabCue(cue, totalBars, trackDances) {
     choreo,
     dancers,
     cue.intensity || 10,
-    { kickOff: Boolean(cue.kickOff), clapOff: Boolean(cue.clapOff), phraseType: cue.phrase, dances: cue.dances || trackDances },
+    { kickOff: Boolean(cue.kickOff), clapOff: Boolean(cue.clapOff), phraseType: cue.phrase, danceMode: cue.danceMode, dances: cue.dances || trackDances },
     totalBars || 0
   );
   stageState.looseness = typeof cue.looseness === 'number'
